@@ -1,17 +1,15 @@
-// Clases guiadas y la ruta hacia las piezas para la eucaristía.
+// Clases guiadas.
 //
 // Tipos de paso:
 //   leer     instrucciones con temporizador, sin micrófono
 //   afinar   se completa al afinar las cuatro cuerdas
 //   arcadas  se completa con varias pasadas de arco de sonido limpio en una cuerda
-//   serie    se completa al tocar una lista de notas afinadas
-import { leer } from './lecciones.js';
-
+//   serie    se completa al tocar afinada una lección de lecciones.js
 export const CLASES = [
   {
     id: 'clase-1',
     titulo: 'Clase 1: un sonido limpio',
-    meta: 'Tocar las cuatro cuerdas al aire sin chillidos y terminar con tu primer «Amén».',
+    meta: 'Tocar las cuatro cuerdas al aire sin chillidos y sin rozar la cuerda vecina.',
     necesitas: 'Violín, arco, resina, un lápiz, un paño y, si puedes, un espejo.',
     pasos: [
       {
@@ -64,14 +62,6 @@ export const CLASES = [
         ],
       },
       {
-        tipo: 'serie', minutos: 3, titulo: 'Tu primer «Amén»', acordes: true, sostener: 1500,
-        notas: leer('R0 L0 R0 L0 R0 L0'),
-        texto: [
-          'El «Amén» clásico de los himnos usa dos acordes, y sus notas base son dos cuerdas que ya tocas: re en «A» y la en «mén».',
-          'Oye los acordes y luego toca: re largo, la largo. Tres veces, cada vez más suave.',
-        ],
-      },
-      {
         tipo: 'leer', minutos: 2, titulo: 'Cierra bien',
         texto: [
           'Graba 30 segundos de la cuerda la. Es tu punto de partida.',
@@ -81,20 +71,7 @@ export const CLASES = [
     ],
     tarea: [
       'Quince minutos al día, cinco días: afinar, ocho arcadas y «Cuerdas al aire».',
-      'Termina siempre con el «Amén».',
       'Estás listo para la clase 2 cuando te salgan ocho arcadas seguidas sin chillidos.',
     ],
   },
-];
-
-/** Las que no tienen `clase` todavía no están construidas. */
-export const RUTA = [
-  { titulo: 'Un sonido limpio', logro: '«Amén» con cuerdas al aire', clase: 'clase-1' },
-  { titulo: 'El primer dedo', logro: 'Respuestas cortas de dos y tres notas' },
-  { titulo: 'Tres dedos y la escala', logro: 'Escala de la mayor completa' },
-  { titulo: 'La primera melodía', logro: 'Himno a la alegría' },
-  { titulo: 'Notas largas y ligadas', logro: 'Sublime gracia' },
-  { titulo: 'El segundo dedo atrás', logro: 'Noche de paz' },
-  { titulo: 'Tocar con otros', logro: 'Adeste fideles, con órgano o guitarra' },
-  { titulo: 'Repertorio de comunión', logro: 'Ave verum, de Mozart, y Ave María, de Schubert' },
 ];

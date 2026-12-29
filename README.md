@@ -1,8 +1,8 @@
 # Violín al oído
 
-Clases guiadas para aprender violín desde cero, con una meta: tocar piezas en la eucaristía. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
+Clases guiadas para aprender violín desde cero. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
 
-- **Clase:** la clase 1, con ocho pasos, temporizador y lectura en voz alta, y la ruta hacia las piezas de misa. Las clases 2 a 8 están por construir.
+- **Clase:** la clase 1, con siete pasos, temporizador y lectura en voz alta. Las siguientes seguirán el método de Wohlfahrt, Op. 38, y están por construir.
 - **Afinar:** reconoce la cuerda y dice si hay que apretarla o aflojarla.
 - **Practicar:** ocho lecciones en primera posición, de las cuerdas al aire al *Himno a la alegría*, con pentagrama.
 - **Progreso:** qué notas cuestan más y cómo cambia la afinación cada día.
@@ -36,7 +36,7 @@ Requiere Node.js 22 o posterior, sin dependencias. Las pruebas usan sonido gener
 | `js/detector.js` | Calcula la frecuencia que suena (algoritmo YIN) |
 | `js/notas.js` | Cuerdas, dedos, frecuencias y lugar en el pentagrama |
 | `js/lecciones.js` | Las lecciones |
-| `js/clases.js` | Las clases guiadas y la ruta |
+| `js/clases.js` | Las clases guiadas |
 | `js/laminas.js` | Ilustraciones de las clases |
 | `js/progreso.js` | Registro de práctica |
 | `js/dibujo.js` | Diapasón y pentagrama en SVG |
@@ -59,8 +59,6 @@ Añade un elemento a la lista de `js/lecciones.js`. Cada nota es una cuerda (`S`
 ## Agregar una clase
 
 Las clases están en `js/clases.js`; al comienzo del archivo se explican los cuatro tipos de paso. Hoy la app abre la primera de la lista: al agregar la segunda habrá que añadir cómo elegirla.
-
-Las piezas de la ruta son de dominio público. Muchos cantos de misa actuales tienen derechos de autor: no los subas a un repositorio público sin permiso.
 
 ## Fuentes
 

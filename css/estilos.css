@@ -53,11 +53,6 @@ ol, ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 66c
 #tarjeta-clase { background: var(--madera); color: var(--tinta); border-radius: 14px; padding: clamp(18px, 4vw, 32px); display: grid; gap: 12px; }
 #tarjeta-clase h2 { font-size: 34px; }
 #tarjeta-clase :focus-visible { outline-color: var(--tinta); }
-#ruta { list-style: none; padding: 0; max-width: none; counter-reset: r; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px 24px; }
-#ruta li { counter-increment: r; display: grid; grid-template-columns: 38px 1fr; column-gap: 12px; color: var(--suave); }
-#ruta li::before { content: counter(r); grid-row: span 2; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--linea); display: grid; place-items: center; font-weight: 700; }
-#ruta .disponible { color: var(--texto); }
-#ruta .disponible::before { background: var(--madera); border-color: var(--madera); color: var(--tinta); }
 .entre { justify-content: space-between; }
 #clase-paso { padding-bottom: 18px; }
 #reloj { font: 400 26px/1 var(--titulos); font-variant-numeric: tabular-nums; }

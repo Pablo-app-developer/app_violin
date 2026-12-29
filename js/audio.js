@@ -40,8 +40,8 @@ export function apagar() {
   flujo = null;
 }
 
-function sonar(hz, espera, dura, fuerza) {
-  const t = contexto.currentTime + espera;
+function sonar(hz, dura, fuerza) {
+  const t = contexto.currentTime;
   const oscilador = contexto.createOscillator(), filtro = contexto.createBiquadFilter(), volumen = contexto.createGain();
   oscilador.type = 'sawtooth';
   oscilador.frequency.value = hz;
@@ -55,17 +55,9 @@ function sonar(hz, espera, dura, fuerza) {
   oscilador.stop(t + dura + 0.05);
 }
 
-// Devuelven cuántos ms conviene ignorar el micrófono, para que la app no se oiga a sí misma.
-
+/** Toca una nota y devuelve cuántos ms conviene ignorar el micrófono para no oírse a sí misma. */
 export function tocar(hz) {
   activarContexto().catch(() => {});
-  sonar(hz, 0, 1.4, 0.18);
+  sonar(hz, 1.4, 0.18);
   return 1750;
-}
-
-/** @param acordes listas de frecuencias, una tras otra */
-export function tocarAcordes(acordes, dura = 1.9) {
-  activarContexto().catch(() => {});
-  acordes.forEach((notas, i) => notas.forEach(hz => sonar(hz, i * dura, dura, 0.07)));
-  return acordes.length * dura * 1000 + 350;
 }

@@ -1,7 +1,7 @@
 import { CUERDAS, SEMITONOS, centesimas, frecuencia, nombreNota, nota } from './notas.js';
 import { mediana } from './detector.js';
 import { LECCIONES } from './lecciones.js';
-import { CLASES, RUTA } from './clases.js';
+import { CLASES } from './clases.js';
 import { LAMINAS } from './laminas.js';
 import { cargar, fechaLocal, guardar, normalizar, registrar, resumen } from './progreso.js';
 import { abrirNube, subir } from './nube.js';
@@ -14,7 +14,6 @@ const VISTAS = ['clase', 'afinar', 'practicar', 'progreso'];
 const TOLERANCIA_AFINADOR = 5; // centésimas; la de las lecciones la elige la persona
 const SOSTENER = 450; // ms que hay que mantener la nota afinada para avanzar
 const ARCADA = 3000;  // ms de sonido limpio y seguido que cuentan como una arcada
-const AMEN = [[50, 62, 66, 69, 74], [45, 61, 64, 69, 73]]; // re mayor y la mayor
 
 let { ajustes, progreso } = cargar();
 let vista = VISTAS.includes(ajustes.vista) ? ajustes.vista : 'clase';
@@ -45,7 +44,6 @@ function objetivo() {
   return nota(modo() === 'arcadas' ? pasoActual().cuerda : fijada ?? detectada, 0);
 }
 const tolerancia = () => modo() === 'afinar' ? TOLERANCIA_AFINADOR : vista === 'clase' ? 30 : exigencia;
-const sostenerNota = () => vista === 'clase' && pasoActual().sostener || SOSTENER;
 function persistir() {
   guardar({ ajustes: { vista, leccion: leccion.id, exigencia, la, paso }, progreso });
   subir(progreso);
@@ -234,24 +232,11 @@ function verClase() {
     $('clase-duracion').textContent = `${clase.pasos.length} pasos, ${clase.pasos.reduce((t, p) => t + p.minutos, 0)} minutos`;
     $('empezar').textContent = paso ? `Continuar en el paso ${paso + 1}` : progreso.clases[clase.id] ? 'Repetir la clase' : 'Empezar la clase';
     $('desde-cero').hidden = !paso;
-    verRuta();
     prepararEscucha();
   } else if (fase === 'final') {
     lista('tarea', clase.tarea);
     prepararEscucha();
   } else abrirPaso(paso);
-}
-
-function verRuta() {
-  $('ruta').replaceChildren(...RUTA.map(r => {
-    const li = document.createElement('li'), t = document.createElement('strong'), d = document.createElement('span');
-    const hecha = r.clase && progreso.clases[r.clase];
-    li.className = r.clase ? 'disponible' : '';
-    t.textContent = r.titulo;
-    d.textContent = r.logro + (hecha ? '. Completada ✓' : r.clase ? '. Empieza aquí' : '');
-    li.append(t, d);
-    return li;
-  }));
 }
 
 function abrirPaso(i) {
@@ -262,7 +247,7 @@ function abrirPaso(i) {
   arcadas = limpia = 0;
   fijada = null;
   if (p.tipo === 'serie') {
-    serie = p.notas || LECCIONES.find(l => l.id === p.leccion).notas;
+    serie = LECCIONES.find(l => l.id === p.leccion).notas;
     actual = 0;
     marcas = [];
   }
@@ -280,7 +265,6 @@ function abrirPaso(i) {
   $('lamina').innerHTML = lamina?.svg || ''; // dibujos propios de laminas.js
   $('lamina').setAttribute('aria-label', lamina?.alt || '');
   $('caja-pentagrama-clase').hidden = p.tipo !== 'serie';
-  $('acordes').hidden = !p.acordes;
   $('guia-arco').hidden = p.tipo !== 'arcadas';
   $('atras').disabled = i === 0;
   $('siguiente').textContent = i === clase.pasos.length - 1 ? 'Terminar la clase' : 'Siguiente paso';
@@ -420,7 +404,7 @@ function alOir(hz) {
     sostenida = afinada ? sostenida + dt : Math.abs(desvio) > 150 ? 0 : Math.max(0, sostenida - dt);
   }
   decir(consejo(hz, o, desvio, afinada));
-  if (modo() === 'serie' && sostenida > sostenerNota()) avanzar(true);
+  if (modo() === 'serie' && sostenida > SOSTENER) avanzar(true);
 }
 
 /** Cuenta el sonido claro y continuo: un chillido o un roce no dan una nota reconocible. */
@@ -498,7 +482,6 @@ $('salir').onclick = $('volver').onclick = () => { fase = 'portada'; if (audio.e
 $('pausa').onclick = () => { corriendo = !corriendo; reloj(); };
 $('leer').hidden = !voz;
 $('leer').onclick = leerPaso;
-$('acordes').onclick = () => { silencioHasta = performance.now() + audio.tocarAcordes(AMEN.map(a => a.map(m => frecuencia(m, la)))); };
 $('oir').onclick = () => { const o = objetivo(); if (o) oir(o.midi); };
 $('repetir').onclick = () => abrirLeccion(leccion);
 $('saltar').onclick = () => { if (objetivo()) avanzar(false); };

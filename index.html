@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Violín al oído</title>
-<meta name="claude:search" content="Clases guiadas de violín desde cero, con la meta de tocar piezas para la eucaristía. Trae una clase por pasos con temporizador, afinador, conteo de arcadas y lecciones en pentagrama. Escucha por el micrófono y muestra en un diapasón si la nota está alta o baja. Fondo vino. Violin tuner, guided violin lessons and intonation trainer.">
-<meta name="description" content="Clases guiadas de violín desde cero, con la meta de tocar en la eucaristía. Te escucha por el micrófono y te dice si la nota está alta o baja.">
+<meta name="claude:search" content="Clases guiadas de violín desde cero. Trae una clase por pasos con temporizador, afinador, conteo de arcadas y lecciones en pentagrama. Escucha por el micrófono y muestra en un diapasón si la nota está alta o baja. Fondo vino. Violin tuner, guided violin lessons and intonation trainer.">
+<meta name="description" content="Clases guiadas de violín desde cero. Te escucha por el micrófono y te dice si la nota está alta o baja.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Figtree:wght@400;600;700&family=Noto+Music&display=swap">
 <link rel="stylesheet" href="css/estilos.css">
@@ -30,9 +30,8 @@
       <p><strong>Ten a mano:</strong> <span id="clase-necesitas"></span></p>
       <div class="fila"><button id="empezar"></button><button id="desde-cero">Empezar de cero</button><span id="clase-duracion"></span></div>
     </div>
-    <h2>Tu ruta hacia la misa</h2>
-    <ol id="ruta"></ol>
-    <p class="nota-pie">Las clases 2 a 8 están en construcción. Estas piezas son de dominio público. Para los cantos de tu parroquia, pide la partitura y el orden de la misa a quien dirige el coro.</p>
+    <h2>Qué sigue</h2>
+    <p>Las próximas clases seguirán, en su orden, el método de <a href="https://imslp.org/wiki/Leichtester_Anfang_im_Violinspiel,_Op.38_(Wohlfahrt,_Franz)">Wohlfahrt, Op. 38</a>. Todavía no están construidas. Mientras tanto, en Practicar tienes ocho lecciones cortas.</p>
   </div>
 
   <div id="clase-paso" class="vista" hidden>
@@ -45,16 +44,16 @@
     <div id="caja-pentagrama-clase" class="caja-pentagrama"><svg id="pentagrama-clase" role="img" aria-label="Notas de este paso"></svg></div>
     <div class="fila">
       <button id="siguiente">Siguiente paso</button><button id="atras">Atrás</button>
-      <button id="acordes">Oír el «Amén»</button><button id="leer">Leer en voz alta</button><button id="salir">Salir</button>
+      <button id="leer">Leer en voz alta</button><button id="salir">Salir</button>
     </div>
   </div>
 
   <div id="clase-final" class="vista" hidden>
     <h2>Terminaste la clase 1</h2>
-    <p>Ya puedes sostener la base de un «Amén» con dos cuerdas. Esto es lo que sigue esta semana:</p>
+    <p>Esto es lo que sigue esta semana:</p>
     <ul id="tarea"></ul>
     <p>Si puedes, que un profesor te revise la postura y el agarre del arco: la app te oye, pero no te ve.</p>
-    <div class="fila"><button id="volver" class="principal">Volver a la ruta</button></div>
+    <div class="fila"><button id="volver" class="principal">Volver al inicio</button></div>
   </div>
 </section>
 
