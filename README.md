@@ -2,7 +2,7 @@
 
 Clases guiadas para aprender violín desde cero. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
 
-- **Clase:** dos clases por pasos, con temporizador y lectura en voz alta. La 1 enseña a sacar sonido; la 2 trae los ejercicios 1 a 4 de Wohlfahrt, Op. 38, con la voz del maestro. Las siguientes seguirán el libro.
+- **Clase:** 18 clases por pasos, con temporizador y lectura en voz alta. La 1 enseña a sacar sonido. De la 2 a la 18 siguen, en orden, los ejercicios 1 a 50 de Wohlfahrt, Op. 38, con la voz del maestro para tocar acompañado.
 - **Afinar:** reconoce la cuerda y dice si hay que apretarla o aflojarla.
 - **Practicar:** ocho lecciones en primera posición, de las cuerdas al aire al *Himno a la alegría*, con pentagrama.
 - **Progreso:** qué notas cuestan más y cómo cambia la afinación cada día.
@@ -36,8 +36,10 @@ Requiere Node.js 22 o posterior, sin dependencias. Las pruebas usan sonido gener
 | `js/detector.js` | Calcula la frecuencia que suena (algoritmo YIN) |
 | `js/notas.js` | Cuerdas, dedos, frecuencias y lugar en el pentagrama |
 | `js/lecciones.js` | Las lecciones |
-| `js/clases.js` | Las clases guiadas |
-| `js/metodo.js` | Ejercicios del libro, con las voces de alumno y maestro |
+| `js/clases.js` | La clase 1 y la lista de clases |
+| `js/clases-libro.js` | Las clases 2 a 18 |
+| `js/libro.js` | Los 50 ejercicios transcritos, con las voces de alumno y maestro |
+| `js/metodo.js` | Lee esa notación y calcula cuerda, dedo y tiempos |
 | `js/laminas.js` | Ilustraciones de las clases |
 | `js/progreso.js` | Registro de práctica |
 | `js/dibujo.js` | Diapasón y pentagrama en SVG |
@@ -59,7 +61,7 @@ Añade un elemento a la lista de `js/lecciones.js`. Cada nota es una cuerda (`S`
 
 ## Agregar una clase
 
-Las clases están en `js/clases.js`; al comienzo del archivo se explican los tipos de paso. Los ejercicios del libro se copian en `js/metodo.js`, que también explica su notación.
+Transcribe los ejercicios en `js/libro.js` (la notación se explica al comienzo) y describe la clase en `js/clases-libro.js`. Los tipos de paso están explicados en `js/clases.js`. `npm test` avisa si un compás no suma sus tiempos.
 
 ## Fuentes
 

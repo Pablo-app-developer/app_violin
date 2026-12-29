@@ -48,7 +48,8 @@ ol, ul { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; max-width: 66c
 .caja-pentagrama svg { display: block; }
 #lecciones, #clases { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
 #lecciones button, #clases button { text-align: left; line-height: 1.3; }
-#lecciones small { display: block; font-weight: 400; font-size: 14px; }
+#aire:empty { display: none; }
+#lecciones small, #clases small { display: block; font-weight: 400; font-size: 14px; }
 
 #tarjeta-clase { background: var(--madera); color: var(--tinta); border-radius: 14px; padding: clamp(18px, 4vw, 32px); display: grid; gap: 12px; }
 #tarjeta-clase h2 { font-size: 34px; }

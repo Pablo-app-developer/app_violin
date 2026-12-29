@@ -9,7 +9,7 @@ export const CUERDAS = [
 ];
 
 /** Semitonos desde la cuerda al aire para cada dedo, con la mano en su forma más común (2 y 3 juntos). */
-export const SEMITONOS = [0, 2, 4, 5];
+export const SEMITONOS = [0, 2, 4, 5, 7];
 
 const NOMBRES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
 const GRADOS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];

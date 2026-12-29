@@ -1,66 +1,76 @@
-// Ejercicios de Franz Wohlfahrt, "Easiest Elementary Method for Beginners", Op. 38
-// (Carl Fischer, Nueva York, 1882; dominio público). Transcritos a mano de la edición escaneada.
-//
-// alumno:  cuerda (S, R, L, M) y dedo. "b" = el dedo medio tono más cerca de la cejilla: M1b es fa.
-// maestro: nota en notación inglesa (A3 = la3). "+" une las notas de un acorde.
-// En ambas voces: sin marca es negra, "/" al final es corchea, "-" es silencio y "|" separa compases.
-import { nota } from './notas.js';
+// Convierte los ejercicios de libro.js en notas con cuerda, dedo, inicio y duración.
+// Los tiempos se miden en negras.
+import { LIBRO } from './libro.js';
+import { CUERDAS } from './notas.js';
 
-const LIBRO = [
-  {
-    numero: 1, seccion: 'Las cuerdas al aire',
-    alumno: 'L0 L0 | M0 M0 | M0 M0 | L0 L0 | L0 L0 | M0 M0 | M0 M0 | L0 L0',
-    maestro: 'A3/ C4/ E4/ A4/ | C5 B4/ A4/ | G#4/ E4/ F#4/ G#4/ | A4/ E4/ C4/ A3/ | ' +
-      'A3/ C4/ E4/ A4/ | C5 B4/ A4/ | G#4/ E4/ F#4/ G#4/ | A4/ A3/ A3',
-  },
-  {
-    numero: 2, seccion: 'Las cuerdas al aire',
-    alumno: 'S0 S0 | R0 R0 | R0 R0 | S0 S0 | S0 S0 | R0 R0 | R0 R0 | S0 S0',
-    maestro: 'B4/ D5/ B4/ D5/ | C5/ A4/ F#5 | C5/ A5/ G5/ F#5/ | G5/ B4/ D5 | ' +
-      'B4/ D5/ B4/ D5/ | C5/ A4/ F#5 | C5/ A5/ G5/ F#5/ | G5 -',
-  },
-  {
-    numero: 3, seccion: 'Las cuerdas al aire y el primer dedo',
-    alumno: 'L0 L0 | M0 M0 | M1b M1b | M0 M0 | L0 L0 | L1 L1 | L0 L0 | L0 -',
-    maestro: 'A3/ B3/ C4/ D4/ | C4/ B3/ C4/ A3/ | D4/ A3/ D4/ A3/ | C4/ A3/ C4/ A3/ | ' +
-      'C4/ E4/ A4/ E4/ | E4/ F4/ E4/ D4/ | C4 C4+E4 | C4+E4 -',
-  },
-  {
-    numero: 4, seccion: 'Las cuerdas al aire y el primer dedo',
-    alumno: 'S0 S0 | R0 R0 | R1 R1 | R0 R0 | S0 S0 | S1 R0 | S0 S0 | S0 -',
-    maestro: 'G4+B4 G4+B4 | F#4+A4 - | G4+C5 G4+C5 | G4+B4 -/ D5/ | ' +
-      'B5/ G5/ D5/ B4/ | D5/ C5/ A4/ F#4/ | G4 D4+B4 | B3+G4 -',
-  },
-];
+const LETRAS = 'CDEFGAB', SEMITONO = [0, 2, 4, 5, 7, 9, 11];
+const DURACION = { '': 1, '/': 0.5, '//': 0.25, _: 2, '=': 4 };
 
-const SEMITONO = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** Escalón en el pentagrama sin contar alteraciones: do4 = 28. */
+const escalon = (letra, octava) => Number(octava) * 7 + LETRAS.indexOf(letra);
 
-/** "G#4" → 68 */
-export function midiDe(texto) {
-  const [, letra, sostenido, octava] = texto.match(/^([A-G])(#?)(\d)$/);
-  return 12 * (Number(octava) + 1) + SEMITONO[letra] + (sostenido ? 1 : 0);
+/** "G#4" → 68. `tono` ("F#" o "Bb") altera esa letra, salvo que lleve n (natural). */
+export function midiDe(texto, tono = '') {
+  const [, letra, signo, octava] = texto.match(/^([A-G])([#bn]?)(\d)$/);
+  const alteracion = signo || (tono[0] === letra ? tono[1] : '');
+  return 12 * (Number(octava) + 1) + SEMITONO[LETRAS.indexOf(letra)] + ({ '#': 1, b: -1 }[alteracion] || 0);
 }
 
+const AIRE = [['G', 3], ['D', 4], ['A', 4], ['E', 5]].map(([l, o]) => escalon(l, o));
+
+/** Cuerda y dedo en primera posición. Con cuartoDedo usa la cuerda más grave. */
+export function digitar(texto, cuartoDedo = false) {
+  const e = escalon(texto[0], texto.at(-1)), midi = midiDe(texto);
+  let cuerda = CUERDAS.findLastIndex(c => c.midi <= midi);
+  if (cuartoDedo) cuerda--;
+  return { cuerda, dedo: e - AIRE[cuerda], midi };
+}
+
+/** @returns eventos de una voz; cada uno con compas, parte, inicio y dura */
 function leerVoz(texto, leerNota) {
-  let tiempo = 0;
-  return texto.split(' | ').flatMap((parte, compas) => parte.split(' ').map(x => {
-    const dura = x.endsWith('/') ? 0.5 : 1, simbolo = x.replace('/', '');
-    const evento = { ...(simbolo === '-' ? { silencio: true } : leerNota(simbolo)), compas, inicio: tiempo, dura };
-    tiempo += dura;
-    return evento;
+  let tiempo = 0, compas = -1;
+  return texto.split(' || ').flatMap((trozo, parte) => trozo.split(' | ').flatMap(c => {
+    compas++;
+    return c.split(' ').map(x => {
+      const [, abre, nombre, cuarto, figura, puntillo, cierra] = x.match(/^(\(?)([A-G#bn\d+]+|-)(\*?)(\/{0,2}|_|=)(\.?)(\)?)$/);
+      const dura = DURACION[figura] * (puntillo ? 1.5 : 1);
+      const evento = {
+        ...(nombre === '-' ? { silencio: true } : leerNota(nombre, Boolean(cuarto))),
+        ...(abre && { abre: true }), ...(cierra && { cierra: true }),
+        compas, parte, inicio: tiempo, dura,
+      };
+      tiempo += dura;
+      return evento;
+    });
   }));
 }
 
 export const EJERCICIOS = LIBRO.map(e => {
-  const alumno = leerVoz(e.alumno, x => nota('SRLM'.indexOf(x[0]), Number(x[1]), x[2] === 'b' ? -1 : 0));
+  const [arriba, abajo] = e.compas.split('/').map(Number);
+  const alumno = leerVoz(e.alumno, digitar);
+  const acorde = x => ({ midis: x.split('+').map(n => midiDe(n, e.tono)) });
+  const maestro = leerVoz(e.maestro, acorde);
+  for (const [numero, texto] of Object.entries(e.bajo || {})) {
+    const desde = maestro.find(n => n.compas === numero - 1);
+    maestro.push(...leerVoz(texto, acorde).map(n => ({ ...n, compas: desde.compas, parte: desde.parte, inicio: desde.inicio + n.inicio })));
+  }
+  const partes = [...new Set(alumno.map(n => n.parte))].map(p => {
+    const suyas = alumno.filter(n => n.parte === p), ultima = suyas.at(-1);
+    return { inicio: suyas[0].inicio, largo: ultima.inicio + ultima.dura - suyas[0].inicio };
+  });
   return {
     numero: e.numero,
-    seccion: e.seccion,
-    compases: e.alumno.split(' | ').length,
-    porCompas: 2, // todos están en 2/4
-    alumno,       // con silencios, para dibujar
+    aire: e.aire || '',
+    arriba, abajo,
+    porCompas: (arriba * 4) / abajo,
+    pulso: 4 / abajo,            // lo que dura cada tiempo contado, en negras
+    anacrusa: e.anacrusa || 0,
+    repite: e.repite !== false,
+    compases: alumno.at(-1).compas + 1,
+    partes,
+    alumno,                      // con silencios, para dibujar
     notas: alumno.filter(n => !n.silencio),
-    maestro: leerVoz(e.maestro, x => ({ midis: x.split('+').map(midiDe) })),
+    maestro,
   };
 });
 

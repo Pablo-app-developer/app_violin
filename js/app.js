@@ -261,7 +261,9 @@ function listaClases() {
     const b = document.createElement('button');
     b.id = `c-${c.id}`;
     b.setAttribute('aria-pressed', c === clase);
-    b.textContent = c.titulo + (progreso.clases[c.id] ? ' ✓' : '');
+    const detalle = document.createElement('small');
+    detalle.textContent = c.detalle;
+    b.append(c.titulo + (progreso.clases[c.id] ? ' ✓' : ''), detalle);
     b.onclick = () => { if (c !== clase) elegirClase(c); };
     return b;
   }));
@@ -301,6 +303,7 @@ function abrirPaso(i) {
       pieza = ejercicio(n);
       serie = pieza.notas;
       actual = 0;
+      $('aire').textContent = pieza.aire;
       for (const x of $('cuales').children) x.setAttribute('aria-pressed', x === b);
       pentagrama();
     };
@@ -322,6 +325,7 @@ function abrirPaso(i) {
   $('caja-pentagrama-clase').hidden = !['serie', 'duo'].includes(p.tipo);
   $('guia-arco').hidden = p.tipo !== 'arcadas';
   $('atras').disabled = i === 0;
+  $('aire').textContent = pieza && ['serie', 'duo'].includes(p.tipo) ? pieza.aire : '';
   $('siguiente').textContent = i === clase.pasos.length - 1 ? 'Terminar la clase' : 'Siguiente paso';
   $('siguiente').classList.toggle('principal', ['leer', 'duo'].includes(p.tipo));
   restante = p.minutos * 60;
@@ -346,33 +350,39 @@ function irAPaso(i) {
   $('vista-clase').scrollIntoView({ block: 'start' });
 }
 
-/** Toca el ejercicio del paso. Con el alumno callado, cuenta cuatro tiempos y repite. */
+/** Toca el ejercicio del paso. Con el alumno callado, cuenta un compás y hace las repeticiones. */
 function tocarPieza(soloMaestro) {
   pararMusica();
-  const negra = 60 / Number($('tempo').value), conteo = soloMaestro ? 4 : 0, veces = soloMaestro ? 2 : 1;
-  const largo = pieza.compases * pieza.porCompas, notas = [];
-  for (let i = 0; i < conteo; i++) notas.push({ hz: 1320, inicio: i, dura: 0.12, fuerza: 0.12 });
-  for (let v = 0; v < veces; v++) {
-    const desde = conteo + v * largo;
-    for (const n of pieza.maestro) for (const m of n.midis || []) {
-      notas.push({ hz: frecuencia(m, la), inicio: desde + n.inicio, dura: n.dura, fuerza: soloMaestro ? 0.13 : 0.06 });
+  const negra = 60 / Number($('tempo').value), { pulso, partes } = pieza;
+  // Compás de entrada: en 2/4 se cuentan dos. La anacrusa ocupa el final de la cuenta.
+  const cuenta = soloMaestro ? (pieza.porCompas < 3 && pulso === 1 ? 2 : 1) * pieza.porCompas - pieza.anacrusa : 0;
+  const veces = soloMaestro && pieza.repite ? 2 : 1, notas = [], tramos = [];
+  for (let t = 0; t < cuenta; t += pulso) notas.push({ hz: 1320, inicio: t, dura: 0.12, fuerza: 0.12 });
+  let total = cuenta;
+  for (const p of partes) for (let v = 0; v < veces; v++) {
+    const mueve = total - p.inicio, suya = n => n.inicio >= p.inicio && n.inicio < p.inicio + p.largo;
+    tramos.push({ desde: total, mueve });
+    for (const n of pieza.maestro.filter(suya)) for (const m of n.midis || []) {
+      notas.push({ hz: frecuencia(m, la), inicio: n.inicio + mueve, dura: n.dura, fuerza: soloMaestro ? 0.11 : 0.05 });
     }
-    if (!soloMaestro) for (const n of pieza.notas) {
-      notas.push({ hz: frecuencia(n.midi, la), inicio: desde + n.inicio, dura: n.dura, fuerza: 0.15 });
+    if (!soloMaestro) for (const n of pieza.notas.filter(suya)) {
+      notas.push({ hz: frecuencia(n.midi, la), inicio: n.inicio + mueve, dura: n.dura, fuerza: 0.15 });
     }
+    total += p.largo;
   }
   audio.tocarNotas(notas, negra);
-  const inicio = performance.now() + 100, total = (conteo + veces * largo) * negra * 1000;
-  silencioHasta = inicio + total + 300;
+  const inicio = performance.now() + 100;
   musica = { actual, marcas };
   marcas = [];
   $('parar-musica').hidden = false;
   musica.reloj = setInterval(() => {
     const t = (performance.now() - inicio) / 1000 / negra;
-    if (t >= conteo + veces * largo) return pararMusica();
-    const tiempo = Math.max(0, t - conteo) % largo;
-    const i = t < conteo ? 0 : serie.findLastIndex(n => n.inicio <= tiempo);
-    $('conteo').textContent = t < conteo ? `Entras en ${conteo - Math.max(0, Math.floor(t))}` : `Compás ${Math.floor(tiempo / pieza.porCompas) + 1} de ${pieza.compases}`;
+    if (t >= total) return pararMusica();
+    const tiempo = Math.max(0, t) - (tramos.findLast(x => x.desde <= t) || tramos[0]).mueve;
+    const i = t < cuenta ? 0 : Math.max(0, serie.findLastIndex(n => n.inicio <= tiempo + 1e-6));
+    $('conteo').textContent = t < cuenta
+      ? `Entras en ${Math.ceil((cuenta - Math.max(0, t)) / pulso)}`
+      : `Compás ${pieza.alumno.findLast(n => n.inicio <= tiempo + 1e-6).compas + 1} de ${pieza.compases}`;
     if (i !== actual) { actual = i; pentagrama(); }
   }, 40);
 }

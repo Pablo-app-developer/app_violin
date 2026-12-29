@@ -22,3 +22,10 @@ test('convierte el progreso de la primera versión', () => {
   assert.deepEqual(p.notas['2-1'], { n: 2, abs: 30, suma: -10 });
   assert.deepEqual([p.total, p.terminadas, p.clases], [2, { uno: 1 }, {}]);
 });
+
+test('las clases recorren los ejercicios 1 a 50 sin saltos ni repetidos', () => {
+  const vistos = CLASES.flatMap(c => c.pasos.filter(p => p.tipo === 'duo').flatMap(p => p.ejercicios));
+  assert.deepEqual(vistos, Array.from({ length: 50 }, (_, i) => i + 1));
+  assert.equal(CLASES.length, 18);
+  assert.equal(new Set(CLASES.map(c => c.id)).size, 18);
+});

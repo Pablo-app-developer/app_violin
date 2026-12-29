@@ -2,20 +2,48 @@
 const texto = (x, y, t, ancla = 'middle') => `<text x="${x}" y="${y}" text-anchor="${ancla}">${t}</text>`;
 
 // Distancia real de cada semitono a la cejilla, a escala.
-const enCuerda = semitonos => 62 + 900 * (1 - 2 ** (-semitonos / 12));
+const enCuerda = semitonos => 62 + 800 * (1 - 2 ** (-semitonos / 12));
+
+/** Diapasón del violín (sin trastes): la mano en primera posición, sin sostenidos ni bemoles, hasta el dedo indicado. */
+const POSICIONES = [
+  ['Mi', [[1, 'Fa'], [3, 'Sol'], [5, 'La'], [7, 'Si']]],
+  ['La', [[2, 'Si'], [3, 'Do'], [5, 'Re'], [7, 'Mi']]],
+  ['Re', [[2, 'Mi'], [3, 'Fa'], [5, 'Sol'], [7, 'La']]],
+  ['Sol', [[2, 'La'], [4, 'Si'], [5, 'Do'], [7, 'Re']]],
+];
+const mano = (hasta, alt) => ({
+  alt,
+  svg: `<svg viewBox="0 0 360 246">
+    <path d="M52 8 H360 V222 H52Z" fill="#1a1012"/><rect x="46" y="4" width="9" height="222" rx="3" fill="#fff3df"/>
+    ${POSICIONES.map(([c, dedos], i) => {
+      const y = 42 + i * 52;
+      return `<path d="M46 ${y} H360" stroke="#d9d2cf" stroke-width="${1.4 + i * 0.7}"/>${texto(20, y + 5, c)}` +
+        dedos.slice(0, hasta).map(([s, n], d) => {
+          const x = enCuerda(s), nuevo = d === hasta - 1;
+          return `<circle cx="${x}" cy="${y}" r="13" fill="${nuevo ? '#f3c88c' : '#1a1012'}" stroke="#f3c88c" stroke-width="1.5"/>
+            <text x="${x}" y="${y + 5}" text-anchor="middle"${nuevo ? ' style="fill:#2c0a14"' : ''}>${d + 1}</text>${texto(x, y - 18, n)}`;
+        }).join('');
+    }).join('')}
+    ${texto(50, 242, 'Cejilla')}${texto(356, 242, 'hacia el puente →', 'end')}
+  </svg>`,
+});
+
+const figura = (x, tipo, nombre, vale) => {
+  const hueca = tipo !== 'llena' && tipo !== 'corchea';
+  return `<ellipse cx="${x}" cy="70" rx="9" ry="6.500" fill="${hueca ? 'none' : '#fff1e6'}" stroke="#fff1e6" stroke-width="2.500" transform="rotate(-18 ${x} 70)"/>` +
+    (tipo === 'redonda' ? '' : `<path d="M${x + 9} 68 V26" stroke="#fff1e6" stroke-width="2.500"/>`) +
+    (tipo === 'corchea' ? `<path d="M${x + 9} 27 q2 12 11 17 q4 7 0 14" fill="none" stroke="#fff1e6" stroke-width="2.500"/>` : '') +
+    texto(x, 104, nombre) + texto(x, 124, vale);
+};
 
 export const LAMINAS = {
-  primerDedo: {
-    alt: 'Dónde va el primer dedo. En sol, re y la, a un tono de la cejilla. En mi, pegado a la cejilla, a un semitono.',
-    svg: `<svg viewBox="0 0 360 200">
-      <path d="M52 14 H360 V174 H52Z" fill="#1a1012"/><rect x="46" y="10" width="9" height="168" rx="3" fill="#fff3df"/>
-      ${[['Mi', 1, 'Fa'], ['La', 2, 'Si'], ['Re', 2, 'Mi'], ['Sol', 2, 'La']].map(([c, s, n], i) => {
-        const y = 34 + i * 40, x = enCuerda(s);
-        return `<path d="M46 ${y} H360" stroke="#d9d2cf" stroke-width="${1.4 + i * 0.7}"/>${texto(20, y + 5, c)}
-          <circle cx="${x}" cy="${y}" r="15" fill="#f3c88c"/><text x="${x}" y="${y + 5}" text-anchor="middle" style="fill:#2c0a14">1</text>${texto(x + 24, y - 6, n, 'start')}`;
-      }).join('')}
-      ${texto(50, 195, 'Cejilla')}
-    </svg>`,
+  dedo1: mano(1, 'Dónde va el primer dedo. En sol, re y la, a un tono de la cejilla. En mi, pegado a la cejilla.'),
+  dedo2: mano(2, 'Dónde va el segundo dedo. En la y re, pegado al primero. En sol y mi, separado.'),
+  dedo3: mano(3, 'Dónde va el tercer dedo. En sol, pegado al segundo. En las demás cuerdas, separado.'),
+  dedo4: mano(4, 'Dónde va el cuarto dedo: separado del tercero en todas las cuerdas.'),
+  figuras: {
+    alt: 'Redonda, cuatro tiempos. Blanca, dos. Negra, uno. Corchea, medio.',
+    svg: `<svg viewBox="0 0 360 140">${figura(45, 'redonda', 'Redonda', '4 tiempos')}${figura(135, 'blanca', 'Blanca', '2 tiempos')}${figura(225, 'llena', 'Negra', '1 tiempo')}${figura(315, 'corchea', 'Corchea', 'medio')}</svg>`,
   },
   arco: {
     alt: 'El arco: punta, vara, cerdas, nuez y tornillo. Entre la vara y las cerdas cabe un lápiz.',
