@@ -2,7 +2,7 @@
 
 Clases guiadas para aprender violín desde cero. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
 
-- **Clase:** 18 clases por pasos, con temporizador y lectura en voz alta. La 1 enseña a sacar sonido. De la 2 a la 18 siguen, en orden, los ejercicios 1 a 50 de Wohlfahrt, Op. 38, con la voz del maestro para tocar acompañado. Catorce terminan con una canción tradicional.
+- **Clase:** 51 clases por pasos, con temporizador y lectura en voz alta. La 1 enseña a sacar sonido. De la 2 a la 51 siguen, en orden, los 114 ejercicios de Wohlfahrt, Op. 38, con la voz del maestro para tocar acompañado. Catorce terminan con una canción tradicional. En las piezas largas, cada paso es un tramo.
 - **Afinar:** reconoce la cuerda y dice si hay que apretarla o aflojarla.
 - **Practicar:** ocho lecciones en primera posición, de las cuerdas al aire al *Himno a la alegría*, con pentagrama.
 - **Progreso:** qué notas cuestan más y cómo cambia la afinación cada día.
@@ -33,12 +33,14 @@ Requiere Node.js 22 o posterior, sin dependencias. Las pruebas usan sonido gener
 
 | Archivo | Qué hace |
 |---|---|
-| `js/detector.js` | Calcula la frecuencia que suena (algoritmo YIN) |
+| `js/detector.js` | Calcula la frecuencia que suena (algoritmo YIN) y, en dobles cuerdas, mide cada nota (Goertzel). En una octava no puede saber si falta la nota aguda |
 | `js/notas.js` | Cuerdas, dedos, frecuencias y lugar en el pentagrama |
 | `js/lecciones.js` | Las lecciones |
 | `js/clases.js` | La clase 1 y la lista de clases |
-| `js/clases-libro.js` | Las clases 2 a 18 |
-| `js/libro.js` | Los 50 ejercicios transcritos, con las voces de alumno y maestro |
+| `js/clases-libro.js` | Las clases 2 a 18, y cómo se arma cada clase del libro |
+| `js/clases-libro-2.js` | Las clases 19 a 51 |
+| `js/libro.js` | Ejercicios 1 a 50, con las voces de alumno y maestro |
+| `js/libro-2.js` | Ejercicios 51 a 114 y 15 arpegios; al comienzo explica su notación y tres erratas corregidas |
 | `js/canciones.js` | Las 14 melodías tradicionales |
 | `js/metodo.js` | Lee esa notación y calcula cuerda, dedo y tiempos |
 | `js/laminas.js` | Ilustraciones de las clases |
@@ -62,7 +64,7 @@ Añade un elemento a la lista de `js/lecciones.js`. Cada nota es una cuerda (`S`
 
 ## Agregar una clase
 
-Transcribe los ejercicios en `js/libro.js` (la notación se explica al comienzo) y describe la clase en `js/clases-libro.js`. Los tipos de paso están explicados en `js/clases.js`. `npm test` avisa si un compás no suma sus tiempos.
+Transcribe los ejercicios en `js/libro-2.js` (la notación se explica al comienzo) y describe la clase en `js/clases-libro-2.js`. Los tipos de paso están explicados en `js/clases.js`. `npm test` avisa si un compás no suma sus tiempos.
 
 ## Fuentes
 

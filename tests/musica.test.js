@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { centesimas, frecuencia, gradoPentagrama, nombreNota, nota } from '../js/notas.js';
+import { centesimas, frecuencia, gradoDe, nombreNota, nota } from '../js/notas.js';
 import { LECCIONES } from '../js/lecciones.js';
 
 test('dedos y notas en la cuerda la', () => {
@@ -14,10 +14,10 @@ test('frecuencias y centésimas', () => {
 });
 
 test('lugar en el pentagrama', () => {
-  assert.equal(gradoPentagrama(64), 0);  // mi4, primera línea
-  assert.equal(gradoPentagrama(69), 3);  // la4, segundo espacio
-  assert.equal(gradoPentagrama(55), -5); // sol3, bajo dos líneas adicionales
-  assert.equal(gradoPentagrama(81), 10); // la5, primera línea adicional superior
+  assert.equal(gradoDe(nota(1, 1)), 0);  // mi4, primera línea
+  assert.equal(gradoDe(nota(2, 0)), 3);  // la4, segundo espacio
+  assert.equal(gradoDe(nota(0, 0)), -5); // sol3, bajo dos líneas adicionales
+  assert.equal(gradoDe(nota(3, 3)), 10); // la5, primera línea adicional superior
 });
 
 test('las lecciones están bien escritas', () => {

@@ -1,9 +1,12 @@
 // Clases 2 a 18: siguen, en su orden, los ejercicios 1 a 50 de Wohlfahrt, Op. 38.
+// Las clases 19 a 51 están en clases-libro-2.js; claseDelLibro arma las dos partes.
 // `libro` cita la edición de 1882; todo lo demás es texto de la app.
 // Cada clase: idea nueva (lo que se explica primero), ejercicios, una canción y tarea.
 import { PARTITURAS } from './canciones.js';
+import { DEL_LIBRO_2 } from './clases-libro-2.js';
+import { ejercicio } from './metodo.js';
 
-export const DEL_LIBRO = [
+const DEL_LIBRO_1 = [
   {
     titulo: 'el primer dedo', meta: 'Leer el compás de 2/4 y poner el primer dedo en las cuatro cuerdas.',
     ideas: [
@@ -252,32 +255,42 @@ export const DEL_LIBRO = [
   },
 ];
 
+export const DEL_LIBRO = [...DEL_LIBRO_1, ...DEL_LIBRO_2];
+
 const minuscula = t => t[0].toLowerCase() + t.slice(1);
+
+/** Pasos de un ejercicio: uno, o uno por tramo si la pieza es larga. */
+function pasosDe(e) {
+  if (e.tramos) return e.tramos.map(([desde, hasta, texto]) => ({
+    tipo: 'serie', minutos: 6, titulo: `N.º ${e.n}: compases ${desde} a ${hasta}`, ejercicio: e.n, tramo: [desde, hasta], texto,
+  }));
+  const titulo = e.titulo ? `N.º ${e.n}: ${/^[A-Z][a-z]+( |$)/.test(e.titulo) && Number(e.n) > 50 ? e.titulo : minuscula(e.titulo)}` : ejercicio(e.n).titulo;
+  return [{ tipo: 'serie', minutos: e.minutos || 5, titulo, ejercicio: e.n, libro: e.libro, texto: e.texto }];
+}
 
 /** Arma los pasos: afinar, repasar, idea nueva, ejercicios, tocar con el maestro y cerrar. */
 export function claseDelLibro(c, i) {
-  const numeros = c.ejercicios.map(e => e.n), [desde, hasta] = [numeros[0], numeros.at(-1)];
+  const numeros = c.ejercicios.map(e => e.n), enteros = numeros.filter(Number.isInteger);
+  const [desde, hasta] = [enteros[0], enteros.at(-1)];
   const idea = ({ antesDe, ...x }) => ({ tipo: 'leer', ...x });
-  const anterior = DEL_LIBRO[i - 1]?.ejercicios.at(-1).n;
+  const previo = DEL_LIBRO[i - 1]?.ejercicios.at(-1), anterior = c.calienta ?? (previo?.tramos ? null : previo?.n);
   const siguiente = DEL_LIBRO[i + 1];
   const cancion = c.cancion && PARTITURAS.find(p => p.id === c.cancion.id);
   return {
     id: `clase-${i + 2}`,
     titulo: `Clase ${i + 2}: ${c.titulo}`,
-    detalle: `Wohlfahrt, n.º ${desde} a ${hasta}${cancion ? `, y ${cancion.titulo}` : ''}`,
+    detalle: `Wohlfahrt, n.º ${desde}${hasta === desde ? '' : hasta === desde + 1 ? ` y ${hasta}` : ` a ${hasta}`}${cancion ? `, y ${cancion.titulo}` : ''}`,
     meta: c.meta,
     necesitas: 'Violín, arco con resina, el libro abierto en estos ejercicios y, si puedes, audífonos.',
     pasos: [
       { tipo: 'afinar', minutos: 3, titulo: 'Afina las cuatro cuerdas', texto: ['La primero, y luego re, sol y mi.', 'Con la afinación justa sabrás si el dedo cayó bien.'] },
-      ...(anterior ? [{ tipo: 'serie', minutos: 3, titulo: `Calienta con el n.º ${anterior}`, ejercicio: anterior, texto: ['Es de la clase anterior. Tócalo lento, buscando buen sonido más que velocidad.'] }] : []),
+      ...(c.calienta ? [{ tipo: 'serie', minutos: 4, titulo: `Calienta con el n.º ${anterior}`, ejercicio: anterior, texto: ['Es la escala que más se parece a la pieza de hoy. Un arco lento por nota.'] }]
+        : anterior ? [{ tipo: 'serie', minutos: 3, titulo: `Calienta con el n.º ${anterior}`, ejercicio: anterior, texto: ['Es de la clase anterior. Tócalo lento, buscando buen sonido más que velocidad.'] }] : []),
       ...c.ideas.filter(x => !x.antesDe).map(idea),
-      ...c.ejercicios.flatMap(e => [
-        ...c.ideas.filter(x => x.antesDe === e.n).map(idea),
-        { tipo: 'serie', minutos: e.minutos || 5, titulo: `N.º ${e.n}: ${minuscula(e.titulo)}`, ejercicio: e.n, libro: e.libro, texto: e.texto },
-      ]),
+      ...c.ejercicios.flatMap(e => [...c.ideas.filter(x => x.antesDe === e.n).map(idea), ...pasosDe(e)]),
       ...(cancion ? [{ tipo: 'serie', minutos: 5, titulo: `Canción: ${cancion.titulo}`, ejercicio: cancion.id, texto: c.cancion.texto }] : []),
       {
-        tipo: 'duo', minutos: 5, titulo: 'Toca acompañado', ejercicios: [...numeros, ...(cancion ? [cancion.id] : [])],
+        tipo: 'duo', minutos: c.ejercicios.some(e => e.tramos) ? 8 : 5, titulo: 'Toca acompañado', ejercicios: [...enteros, ...(cancion ? [cancion.id] : [])],
         texto: ['Elige una pieza y pulsa «Solo el acompañamiento». Cuenta los golpes y entra.', 'Si te pierdes, no pares: espera el siguiente compás. Aquí la app no te corrige.'],
       },
       { tipo: 'leer', minutos: 1, titulo: 'Cierra bien', texto: ['Afloja el arco y limpia la resina.', 'Anota cuál ejercicio te costó más: mañana empieza por ese.'] },
@@ -285,7 +298,7 @@ export function claseDelLibro(c, i) {
     tarea: [
       'Quince minutos al día, cinco días: afinar, el ejercicio más difícil y uno que ya te salga.',
       'Toca cada pieza varias veces seguidas y despacio, como pide Wohlfahrt en su prólogo.',
-      siguiente ? `Estás listo para la clase ${i + 3} cuando ${c.listo}.` : `Terminas esta etapa cuando ${c.listo}. El libro sigue con silencios, dobles cuerdas y nuevas escalas.`,
+      siguiente ? `Estás listo para la clase ${i + 3} cuando ${c.listo}.` : `Terminas el método cuando ${c.listo}. Para seguir, busca un profesor que te enseñe la tercera posición y el vibrato.`,
     ],
   };
 }

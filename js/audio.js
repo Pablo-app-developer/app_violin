@@ -1,8 +1,8 @@
 // Micrófono y notas de referencia.
-import { detectarTono } from './detector.js';
+import { buscarNotas, detectarTono } from './detector.js';
 
 const INTERVALO = 45; // ms entre lecturas
-let contexto, flujo;
+let contexto, flujo, analizadorLargo;
 
 function activarContexto() {
   contexto ??= new (window.AudioContext || window.webkitAudioContext)();
@@ -24,6 +24,9 @@ export async function encender(alOir, alCortarse) {
   const muestras = new Float32Array(analizador.fftSize);
   const fuente = contexto.createMediaStreamSource(flujo);
   fuente.connect(analizador);
+  analizadorLargo = contexto.createAnalyser(); // separa mejor dos notas a la vez
+  analizadorLargo.fftSize = 8192;
+  fuente.connect(analizadorLargo);
   flujo.getTracks()[0].onended = alCortarse;
 
   const mio = flujo;
@@ -40,7 +43,14 @@ export function apagar() {
   flujo = null;
 }
 
-let sonando = [];
+/** Desvío de cada nota de una doble cuerda, en centésimas. Ver buscarNotas. */
+export function oirJuntas(hzs) {
+  const muestras = new Float32Array(analizadorLargo.fftSize);
+  analizadorLargo.getFloatTimeDomainData(muestras);
+  return buscarNotas(muestras, contexto.sampleRate, hzs);
+}
+
+let sonando = [], agenda = null;
 
 /** @param t momento de inicio en el reloj del contexto; dura en segundos */
 function sonar(hz, t, dura, fuerza) {
@@ -61,6 +71,7 @@ function sonar(hz, t, dura, fuerza) {
 }
 
 export function callarNotas() {
+  clearInterval(agenda);
   sonando.forEach(o => o.stop());
   sonando = [];
 }
@@ -79,6 +90,17 @@ export function tocar(hz) {
  */
 export function tocarNotas(notas, negra) {
   activarContexto().catch(() => {});
-  const t = contexto.currentTime + 0.1;
-  for (const n of notas) sonar(n.hz, t + n.inicio * negra, n.dura * negra * 0.95, n.fuerza);
+  const t = contexto.currentTime + 0.1, faltan = [...notas].sort((a, b) => a.inicio - b.inicio);
+  // Se preparan de a pocos segundos: una pieza larga tiene más de mil notas.
+  let i = 0;
+  const preparar = () => {
+    for (; i < faltan.length && t + faltan[i].inicio * negra < contexto.currentTime + 4; i++) {
+      const n = faltan[i];
+      sonar(n.hz, Math.max(contexto.currentTime, t + n.inicio * negra), n.dura * negra * 0.95, n.fuerza);
+    }
+    if (i === faltan.length) clearInterval(agenda);
+  };
+  clearInterval(agenda);
+  agenda = setInterval(preparar, 1000);
+  preparar();
 }

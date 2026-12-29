@@ -11,15 +11,15 @@ const POSICIONES = [
   ['Re', [[2, 'Mi'], [3, 'Fa'], [5, 'Sol'], [7, 'La']]],
   ['Sol', [[2, 'La'], [4, 'Si'], [5, 'Do'], [7, 'Re']]],
 ];
-const mano = (hasta, alt) => ({
+const mano = (hasta, alt, posiciones = POSICIONES, resaltado = (nota, dedo) => dedo === hasta) => ({
   alt,
   svg: `<svg viewBox="0 0 360 246">
     <path d="M52 8 H360 V222 H52Z" fill="#1a1012"/><rect x="46" y="4" width="9" height="222" rx="3" fill="#fff3df"/>
-    ${POSICIONES.map(([c, dedos], i) => {
+    ${posiciones.map(([c, dedos], i) => {
       const y = 42 + i * 52;
       return `<path d="M46 ${y} H360" stroke="#d9d2cf" stroke-width="${1.4 + i * 0.7}"/>${texto(20, y + 5, c)}` +
         dedos.slice(0, hasta).map(([s, n], d) => {
-          const x = enCuerda(s), nuevo = d === hasta - 1;
+          const x = enCuerda(s), nuevo = resaltado(n, d + 1);
           return `<circle cx="${x}" cy="${y}" r="13" fill="${nuevo ? '#f3c88c' : '#1a1012'}" stroke="#f3c88c" stroke-width="1.5"/>
             <text x="${x}" y="${y + 5}" text-anchor="middle"${nuevo ? ' style="fill:#2c0a14"' : ''}>${d + 1}</text>${texto(x, y - 18, n)}`;
         }).join('');
@@ -27,6 +27,20 @@ const mano = (hasta, alt) => ({
     ${texto(50, 242, 'Cejilla')}${texto(356, 242, 'hacia el puente →', 'end')}
   </svg>`,
 });
+
+/** La mano en una tonalidad: mueve las notas alteradas y las resalta. `cambios` es, por ejemplo, { Fa: '♯' }. */
+const manoEn = (tonalidad, cambios, alt) => mano(4, `La mano en ${tonalidad}. ${alt}`,
+  POSICIONES.map(([c, dedos]) => [c, dedos.map(([s, n]) => cambios[n] ? [s + (cambios[n] === '♯' ? 1 : -1), n + cambios[n]] : [s, n])]),
+  nota => /[♯♭]/.test(nota));
+
+/** Grupo de notas cortas unidas por barras. */
+const grupo = (x, notas, vigas, nombre, vale, extra = '', separa = 20) => {
+  const xs = Array.from({ length: notas }, (_, i) => x + (i - (notas - 1) / 2) * separa);
+  return xs.map(a => `<ellipse cx="${a}" cy="70" rx="7.500" ry="5.500" fill="#fff1e6" transform="rotate(-18 ${a} 70)"/><path d="M${a + 7} 68 V30" stroke="#fff1e6" stroke-width="2"/>`).join('') +
+    vigas.map(([a, z, y]) => `<path d="M${xs[a] + 6 + (a === z ? -11 : 0)} ${y} H${xs[z] + 8}" stroke="#fff1e6" stroke-width="5"/>`).join('') +
+    extra + texto(x, 104, nombre) + texto(x, 124, vale);
+};
+const signo = (x, s, nombre, efecto) => `<text x="${x}" y="72" text-anchor="middle" style="font-size:54px">${s}</text>${texto(x, 104, nombre)}${texto(x, 124, efecto)}`;
 
 const figura = (x, tipo, nombre, vale) => {
   const hueca = tipo !== 'llena' && tipo !== 'corchea';
@@ -45,6 +59,32 @@ export const LAMINAS = {
     alt: 'Redonda, cuatro tiempos. Blanca, dos. Negra, uno. Corchea, medio.',
     svg: `<svg viewBox="0 0 360 140">${figura(45, 'redonda', 'Redonda', '4 tiempos')}${figura(135, 'blanca', 'Blanca', '2 tiempos')}${figura(225, 'llena', 'Negra', '1 tiempo')}${figura(315, 'corchea', 'Corchea', 'medio')}</svg>`,
   },
+  silencios: {
+    alt: 'Silencio de redonda, colgado de la línea: cuatro tiempos. De blanca, apoyado en la línea: dos. De negra: uno. De corchea: medio.',
+    svg: `<svg viewBox="0 0 360 140">
+      ${[45, 135].map(x => `<path d="M${x - 26} 54 H${x + 26}" stroke="#94807b" stroke-width="1.500"/>`).join('')}
+      <rect x="34" y="54" width="22" height="9" fill="#fff1e6"/><rect x="124" y="45" width="22" height="9" fill="#fff1e6"/>
+      <text x="225" y="76" text-anchor="middle" style="font:56px 'Noto Music',serif">\u{1D13D}</text><text x="315" y="70" text-anchor="middle" style="font:56px 'Noto Music',serif">\u{1D13E}</text>
+      ${texto(45, 104, 'De redonda')}${texto(45, 124, '4 tiempos')}${texto(135, 104, 'De blanca')}${texto(135, 124, '2 tiempos')}
+      ${texto(225, 104, 'De negra')}${texto(225, 124, '1 tiempo')}${texto(315, 104, 'De corchea')}${texto(315, 124, 'medio')}
+    </svg>`,
+  },
+  rapidas: {
+    alt: 'En un tiempo caben cuatro semicorcheas, tres corcheas de tresillo, o una corchea con puntillo y una semicorchea.',
+    svg: `<svg viewBox="0 0 360 140">${grupo(62, 4, [[0, 3, 32], [0, 3, 41]], 'Semicorcheas', '4 en un tiempo')}
+      ${grupo(182, 3, [[0, 2, 32]], 'Tresillo', '3 en un tiempo', `<text x="189" y="22" text-anchor="middle" style="font-style:italic">3</text>`)}
+      ${grupo(298, 2, [[0, 1, 32], [1, 1, 41]], 'Con puntillo', 'larga y corta', '<circle cx="296" cy="67" r="2.500" fill="#fff1e6"/>', 30)}</svg>`,
+  },
+  signos: {
+    alt: 'El sostenido sube medio tono, el bemol baja medio tono y el becuadro los anula.',
+    svg: `<svg viewBox="0 0 360 140">${signo(60, '♯', 'Sostenido', 'sube medio tono')}${signo(180, '♭', 'Bemol', 'baja medio tono')}${signo(300, '♮', 'Becuadro', 'anula el signo')}</svg>`,
+  },
+  manoSol: manoEn('sol mayor', { Fa: '♯' }, 'Fa sostenido: segundo dedo separado en la cuerda re y primer dedo separado de la cejilla en mi.'),
+  manoRe: manoEn('re mayor', { Fa: '♯', Do: '♯' }, 'Fa y do son sostenidos. En re y en la, el segundo dedo va pegado al tercero.'),
+  manoLa: manoEn('la mayor', { Fa: '♯', Do: '♯', Sol: '♯' }, 'Fa, do y sol son sostenidos. El tercer dedo se estira en las cuerdas sol y re.'),
+  manoFa: manoEn('fa mayor', { Si: '♭' }, 'Si es bemol: primer dedo pegado a la cejilla en la, segundo dedo pegado al primero en sol.'),
+  manoSib: manoEn('si bemol mayor', { Si: '♭', Mi: '♭' }, 'Si y mi son bemoles: el primer dedo va pegado a la cejilla en re y en la.'),
+  manoMib: manoEn('mi bemol mayor', { Si: '♭', Mi: '♭', La: '♭' }, 'Si, mi y la son bemoles. El cuarto dedo va pegado al tercero en re y en la.'),
   arco: {
     alt: 'El arco: punta, vara, cerdas, nuez y tornillo. Entre la vara y las cerdas cabe un lápiz.',
     svg: `<svg viewBox="0 0 360 150">

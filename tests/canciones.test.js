@@ -21,7 +21,7 @@ test('cada canción usa solo dedos y figuras que ya se enseñaron', () => {
       dedos.add(`${n.cuerda}-${n.dedo}`);
       figuras.add(n.dura);
     }
-    for (const p of c.pasos.filter(p => typeof p.ejercicio === 'string')) {
+    for (const p of c.pasos.filter(p => /^c-/.test(p.ejercicio))) {
       usadas++;
       for (const n of ejercicio(p.ejercicio).notas) {
         assert.ok(dedos.has(`${n.cuerda}-${n.dedo}`), `${p.titulo}: ${nombreNota(n.midi)}, dedo ${n.dedo}`);

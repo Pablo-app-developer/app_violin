@@ -12,7 +12,6 @@ export const CUERDAS = [
 export const SEMITONOS = [0, 2, 4, 5, 7];
 
 const NOMBRES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
-const GRADOS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 
 export const nombreNota = midi => NOMBRES[midi % 12];
 
@@ -28,8 +27,22 @@ export const semitonosDe = n => n.midi - CUERDAS[n.cuerda].midi;
 
 export const frecuencia = (midi, la = 440) => la * 2 ** ((midi - 69) / 12);
 
+/** Las notas que hay que tocar a la vez: una, o las dos de una doble cuerda. */
+export const juntas = n => n.notas ?? [n];
+
+// En primera posición, cada dedo cae en la letra siguiente: la cuerda y el dedo dicen qué nota se escribe.
+const LETRAS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'], NATURAL = [0, 2, 4, 5, 7, 9, 11];
+const LETRA_AL_AIRE = [4, 1, 5, 2], GRADO_AL_AIRE = [-5, -1, 3, 7];
+const letraDe = n => (LETRA_AL_AIRE[n.cuerda] + n.dedo) % 7;
+
+/** 1 si la nota lleva sostenido, -1 si lleva bemol, 0 si es natural. */
+export const alteracionDe = n => ((n.midi - NATURAL[letraDe(n)] + 18) % 12) - 6;
+
+/** Nombre como se escribe en la partitura: distingue si♭ de la♯. */
+export const nombreDe = n => LETRAS[letraDe(n)] + (['♭', '', '♯'][alteracionDe(n) + 1] ?? '');
+
+/** Altura en el pentagrama según la letra: 0 es la primera línea (mi4). */
+export const gradoDe = n => GRADO_AL_AIRE[n.cuerda] + n.dedo;
+
 /** Distancia en centésimas de semitono: positiva si suena alta, negativa si suena baja. */
 export const centesimas = (hz, midi, la = 440) => 1200 * Math.log2(hz / frecuencia(midi, la));
-
-/** Altura en el pentagrama en clave de sol: 0 es la primera línea (mi4), 1 el primer espacio. */
-export const gradoPentagrama = midi => (Math.floor(midi / 12) - 5) * 7 + GRADOS[midi % 12] - 2;
