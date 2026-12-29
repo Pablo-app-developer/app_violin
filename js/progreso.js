@@ -1,3 +1,5 @@
+import { SEMITONOS, semitonosDe } from './notas.js';
+
 // Registro de práctica. Vive en el almacenamiento de este navegador.
 const CLAVE = 'violin-al-oido';
 
@@ -27,8 +29,10 @@ export const fechaLocal = (d = new Date()) =>
   [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 
 /** Anota a cuántas centésimas cayó el dedo en el primer intento. */
-export function registrar(progreso, { cuerda, dedo }, desvio, dia = fechaLocal()) {
-  const clave = `${cuerda}-${dedo}`;
+export function registrar(progreso, nota, desvio, dia = fechaLocal()) {
+  const { cuerda, dedo } = nota, semitonos = semitonosDe(nota);
+  // La clave corta es la de la posición común; las demás llevan los semitonos.
+  const clave = `${cuerda}-${dedo}` + (semitonos === SEMITONOS[dedo] ? '' : `-${semitonos}`);
   const n = progreso.notas[clave] || { n: 0, abs: 0, suma: 0 };
   const d = progreso.dias[dia] || { n: 0, abs: 0 };
   progreso.notas[clave] = { n: n.n + 1, abs: n.abs + Math.abs(desvio), suma: n.suma + desvio };
@@ -39,7 +43,7 @@ export function registrar(progreso, { cuerda, dedo }, desvio, dia = fechaLocal()
 /** Notas practicadas, de la más difícil a la más fácil. */
 export const resumen = progreso => Object.entries(progreso.notas)
   .map(([clave, v]) => {
-    const [cuerda, dedo] = clave.split('-').map(Number);
-    return { cuerda, dedo, desvio: v.abs / v.n, tendencia: v.suma / v.n };
+    const [cuerda, dedo, semitonos = SEMITONOS[dedo]] = clave.split('-').map(Number);
+    return { cuerda, dedo, semitonos, desvio: v.abs / v.n, tendencia: v.suma / v.n };
   })
   .sort((a, b) => b.desvio - a.desvio);

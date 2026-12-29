@@ -1,6 +1,7 @@
-import { CUERDAS, SEMITONOS, centesimas, frecuencia, nombreNota, nota } from './notas.js';
+import { CUERDAS, centesimas, frecuencia, nombreNota, nota } from './notas.js';
 import { mediana } from './detector.js';
 import { LECCIONES } from './lecciones.js';
+import { ejercicio } from './metodo.js';
 import { CLASES } from './clases.js';
 import { LAMINAS } from './laminas.js';
 import { cargar, fechaLocal, guardar, normalizar, registrar, resumen } from './progreso.js';
@@ -21,13 +22,15 @@ let leccion = LECCIONES.find(l => l.id === ajustes.leccion) || LECCIONES[0];
 let exigencia = [10, 20, 30].includes(ajustes.exigencia) ? ajustes.exigencia : 30;
 let la = ajustes.la === 442 ? 442 : 440;
 
-const clase = CLASES[0];
+let clase = CLASES.find(c => c.id === ajustes.clase) || CLASES.find(c => !progreso.clases[c.id]) || CLASES[0];
 let fase = 'portada';                 // portada, paso o final
 let paso = Number.isInteger(ajustes.paso) && clase.pasos[ajustes.paso] ? ajustes.paso : 0;
 let logrado = false, afinadas = new Set(), arcadas = 0, limpia = 0;
 let restante = 0, corriendo = false, ultimoTic = 0, inicioPaso = 0;
 
 let serie = leccion.notas;            // notas que se están tocando, en una lección o en una clase
+let pieza = null;                     // ejercicio del libro, si la serie viene de uno
+let musica = null;                    // reproducción en curso
 let actual = 0, marcas = [];          // avance en la serie
 let fijada = null, detectada = 2;     // cuerda en el afinador (fijada = null: la detecta sola)
 let ultimas = [], sostenida = 0, anotada = false;
@@ -36,7 +39,7 @@ let ignorarHasta = 0, silencioHasta = 0, ultimaLectura = 0, ultimoSonido = 0;
 const pasoActual = () => clase.pasos[paso];
 /** Qué se hace con el micrófono: afinar, serie, arcadas, o nada. */
 function modo() {
-  if (vista === 'clase') return fase === 'paso' && pasoActual().tipo !== 'leer' ? pasoActual().tipo : null;
+  if (vista === 'clase') return fase === 'paso' && !['leer', 'duo'].includes(pasoActual().tipo) ? pasoActual().tipo : null;
   return { afinar: 'afinar', practicar: 'serie' }[vista] ?? null;
 }
 function objetivo() {
@@ -45,7 +48,7 @@ function objetivo() {
 }
 const tolerancia = () => modo() === 'afinar' ? TOLERANCIA_AFINADOR : vista === 'clase' ? 30 : exigencia;
 function persistir() {
-  guardar({ ajustes: { vista, leccion: leccion.id, exigencia, la, paso }, progreso });
+  guardar({ ajustes: { vista, leccion: leccion.id, exigencia, la, clase: clase.id, paso }, progreso });
   subir(progreso);
 }
 
@@ -55,15 +58,24 @@ function decir(texto) {
   if ($('mensaje').textContent !== texto) $('mensaje').textContent = texto;
 }
 
+/** En una clase, solo las posiciones que se usan; en Practicar, toda la mano. */
+function dedosVisibles() {
+  if (modo() !== 'serie') return [];
+  const usadas = [...new Map(serie.map(n => [n.midi + '-' + n.cuerda, n])).values()];
+  if (vista === 'clase') return usadas;
+  return [...usadas, ...CUERDAS.flatMap((_, c) => [1, 2, 3].map(d => nota(c, d)))
+    .filter(n => !usadas.some(u => u.cuerda === n.cuerda && u.dedo === n.dedo))];
+}
+
 function diapason() {
   dibujarDiapason($('diapason'), {
     objetivo: objetivo(),
-    conDedos: vista === 'practicar',
+    dedos: dedosVisibles(),
     alTocarCuerda: i => { if (vista === 'afinar') fijarCuerda(i); oir(CUERDAS[i].midi); },
   });
 }
 
-const pentagrama = () => dibujarPentagrama($(vista === 'clase' ? 'pentagrama-clase' : 'pentagrama'), serie, actual, marcas);
+const pentagrama = () => dibujarPentagrama($(vista === 'clase' ? 'pentagrama-clase' : 'pentagrama'), serie, actual, marcas, pieza);
 
 function enEspera() {
   const o = objetivo();
@@ -123,7 +135,7 @@ function verProgreso() {
     $('titulo-progreso').textContent = 'Tu progreso empieza con la primera nota';
     return;
   }
-  const nombre = v => nombreNota(CUERDAS[v.cuerda].midi + SEMITONOS[v.dedo]);
+  const nombre = v => nombreNota(CUERDAS[v.cuerda].midi + v.semitonos);
   const [peor] = notas;
   $('titulo-progreso').textContent =
     `Tu nota más difícil: ${min(nombre(peor))}, ${peor.dedo ? `dedo ${peor.dedo}` : 'al aire'} en la cuerda ${min(CUERDAS[peor.cuerda].nombre)}`;
@@ -158,6 +170,7 @@ function fijarCuerda(i) {
 function abrirLeccion(l) {
   leccion = l;
   serie = l.notas;
+  pieza = null;
   actual = 0;
   marcas = [];
   $('titulo-leccion').textContent = l.titulo;
@@ -188,6 +201,7 @@ function avanzar(afinada) {
 function abrirVista(v) {
   vista = v;
   callar();
+  pararMusica();
   for (const x of VISTAS) {
     $(`vista-${x}`).hidden = x !== v;
     $(`ir-${x}`).setAttribute('aria-pressed', x === v);
@@ -225,6 +239,7 @@ function verClase() {
   for (const f of ['portada', 'paso', 'final']) $(`clase-${f}`).hidden = fase !== f;
   corriendo = false;
   callar();
+  pararMusica();
   if (fase === 'portada') {
     $('clase-titulo').textContent = clase.titulo;
     $('clase-meta').textContent = clase.meta;
@@ -232,11 +247,31 @@ function verClase() {
     $('clase-duracion').textContent = `${clase.pasos.length} pasos, ${clase.pasos.reduce((t, p) => t + p.minutos, 0)} minutos`;
     $('empezar').textContent = paso ? `Continuar en el paso ${paso + 1}` : progreso.clases[clase.id] ? 'Repetir la clase' : 'Empezar la clase';
     $('desde-cero').hidden = !paso;
+    listaClases();
     prepararEscucha();
   } else if (fase === 'final') {
+    $('final-titulo').textContent = `Terminaste la ${clase.titulo.split(':')[0].toLowerCase()}`;
     lista('tarea', clase.tarea);
     prepararEscucha();
   } else abrirPaso(paso);
+}
+
+function listaClases() {
+  $('clases').replaceChildren(...CLASES.map(c => {
+    const b = document.createElement('button');
+    b.id = `c-${c.id}`;
+    b.setAttribute('aria-pressed', c === clase);
+    b.textContent = c.titulo + (progreso.clases[c.id] ? ' ✓' : '');
+    b.onclick = () => { if (c !== clase) elegirClase(c); };
+    return b;
+  }));
+}
+
+function elegirClase(c) {
+  clase = c;
+  paso = 0;
+  verClase();
+  persistir();
 }
 
 function abrirPaso(i) {
@@ -246,11 +281,31 @@ function abrirPaso(i) {
   afinadas = new Set();
   arcadas = limpia = 0;
   fijada = null;
-  if (p.tipo === 'serie') {
-    serie = LECCIONES.find(l => l.id === p.leccion).notas;
+  pararMusica();
+  if (p.tipo === 'serie' || p.tipo === 'duo') {
+    pieza = ejercicio(p.ejercicio ?? p.ejercicios?.[0]) || null;
+    serie = pieza?.notas || LECCIONES.find(l => l.id === p.leccion).notas;
     actual = 0;
     marcas = [];
   }
+  $('libro').hidden = !p.libro;
+  $('libro-texto').textContent = p.libro || '';
+  $('musica').hidden = !p.ejercicio && !p.ejercicios;
+  $('solo-maestro').hidden = p.tipo !== 'duo';
+  $('cuales').replaceChildren(...(p.ejercicios || []).map(n => {
+    const b = document.createElement('button');
+    b.textContent = `N.º ${n}`;
+    b.setAttribute('aria-pressed', n === pieza.numero);
+    b.onclick = () => {
+      pararMusica();
+      pieza = ejercicio(n);
+      serie = pieza.notas;
+      actual = 0;
+      for (const x of $('cuales').children) x.setAttribute('aria-pressed', x === b);
+      pentagrama();
+    };
+    return b;
+  }));
   callar();
   $('paso-numero').textContent = `Paso ${i + 1} de ${clase.pasos.length}`;
   $('avance').replaceChildren(...clase.pasos.map((_, k) => {
@@ -264,18 +319,18 @@ function abrirPaso(i) {
   $('lamina').hidden = !lamina;
   $('lamina').innerHTML = lamina?.svg || ''; // dibujos propios de laminas.js
   $('lamina').setAttribute('aria-label', lamina?.alt || '');
-  $('caja-pentagrama-clase').hidden = p.tipo !== 'serie';
+  $('caja-pentagrama-clase').hidden = !['serie', 'duo'].includes(p.tipo);
   $('guia-arco').hidden = p.tipo !== 'arcadas';
   $('atras').disabled = i === 0;
   $('siguiente').textContent = i === clase.pasos.length - 1 ? 'Terminar la clase' : 'Siguiente paso';
-  $('siguiente').classList.toggle('principal', p.tipo === 'leer');
+  $('siguiente').classList.toggle('principal', ['leer', 'duo'].includes(p.tipo));
   restante = p.minutos * 60;
   corriendo = true;
   ultimoTic = inicioPaso = performance.now();
   reloj();
   verLogros();
   prepararEscucha();
-  if (p.tipo === 'serie') pentagrama();
+  if (['serie', 'duo'].includes(p.tipo)) pentagrama();
   persistir();
 }
 
@@ -289,6 +344,50 @@ function irAPaso(i) {
     persistir();
   } else abrirPaso(i);
   $('vista-clase').scrollIntoView({ block: 'start' });
+}
+
+/** Toca el ejercicio del paso. Con el alumno callado, cuenta cuatro tiempos y repite. */
+function tocarPieza(soloMaestro) {
+  pararMusica();
+  const negra = 60 / Number($('tempo').value), conteo = soloMaestro ? 4 : 0, veces = soloMaestro ? 2 : 1;
+  const largo = pieza.compases * pieza.porCompas, notas = [];
+  for (let i = 0; i < conteo; i++) notas.push({ hz: 1320, inicio: i, dura: 0.12, fuerza: 0.12 });
+  for (let v = 0; v < veces; v++) {
+    const desde = conteo + v * largo;
+    for (const n of pieza.maestro) for (const m of n.midis || []) {
+      notas.push({ hz: frecuencia(m, la), inicio: desde + n.inicio, dura: n.dura, fuerza: soloMaestro ? 0.13 : 0.06 });
+    }
+    if (!soloMaestro) for (const n of pieza.notas) {
+      notas.push({ hz: frecuencia(n.midi, la), inicio: desde + n.inicio, dura: n.dura, fuerza: 0.15 });
+    }
+  }
+  audio.tocarNotas(notas, negra);
+  const inicio = performance.now() + 100, total = (conteo + veces * largo) * negra * 1000;
+  silencioHasta = inicio + total + 300;
+  musica = { actual, marcas };
+  marcas = [];
+  $('parar-musica').hidden = false;
+  musica.reloj = setInterval(() => {
+    const t = (performance.now() - inicio) / 1000 / negra;
+    if (t >= conteo + veces * largo) return pararMusica();
+    const tiempo = Math.max(0, t - conteo) % largo;
+    const i = t < conteo ? 0 : serie.findLastIndex(n => n.inicio <= tiempo);
+    $('conteo').textContent = t < conteo ? `Entras en ${conteo - Math.max(0, Math.floor(t))}` : `Compás ${Math.floor(tiempo / pieza.porCompas) + 1} de ${pieza.compases}`;
+    if (i !== actual) { actual = i; pentagrama(); }
+  }, 40);
+}
+
+function pararMusica() {
+  $('parar-musica').hidden = true;
+  $('conteo').textContent = '';
+  if (!musica) return;
+  clearInterval(musica.reloj);
+  ({ actual, marcas } = musica); // vuelve a donde iba la práctica
+  musica = null;
+  audio.callarNotas();
+  reiniciarEscucha();
+  silencioHasta = performance.now() + 300;
+  pentagrama();
 }
 
 function verLogros() {
@@ -336,7 +435,8 @@ function callar() {
 }
 function leerPaso() {
   if (hablando) return callar();
-  const p = pasoActual(), frase = new SpeechSynthesisUtterance([p.titulo, ...p.texto].join('. '));
+  pararMusica();
+  const p = pasoActual(), frase = new SpeechSynthesisUtterance([p.titulo, ...(p.libro ? [`Dice el libro: ${p.libro}`] : []), ...p.texto].join('. '));
   frase.lang = 'es-CO';
   frase.rate = 0.95;
   frase.onend = frase.onerror = () => { if (hablando) callar(); };
@@ -355,7 +455,7 @@ function alOir(hz) {
   const ahora = performance.now(), dt = Math.min(ahora - ultimaLectura, 120);
   ultimaLectura = ahora;
   if (!modo()) return;
-  if (hablando || ahora < silencioHasta) { ultimas = []; return; }
+  if (hablando || musica || ahora < silencioHasta) { ultimas = []; return; }
   if (!hz) {
     ultimas = [];
     if (ahora - ultimoSonido > 200) limpia = 0; // la arcada se cortó
@@ -478,11 +578,16 @@ $('empezar').onclick = () => { fase = 'paso'; verClase(); };
 $('desde-cero').onclick = () => { paso = 0; fase = 'paso'; verClase(); };
 $('siguiente').onclick = () => irAPaso(paso + 1);
 $('atras').onclick = () => irAPaso(paso - 1);
-$('salir').onclick = $('volver').onclick = () => { fase = 'portada'; if (audio.escuchando()) apagarMicrofono(); verClase(); };
+$('salir').onclick = () => { fase = 'portada'; if (audio.escuchando()) apagarMicrofono(); verClase(); };
+$('volver').onclick = () => { fase = 'portada'; elegirClase(CLASES[CLASES.indexOf(clase) + 1] || clase); };
+$('oir-ejercicio').onclick = () => { callar(); tocarPieza(false); };
+$('solo-maestro').onclick = () => { callar(); tocarPieza(true); };
+$('parar-musica').onclick = pararMusica;
+$('tempo').onchange = pararMusica;
 $('pausa').onclick = () => { corriendo = !corriendo; reloj(); };
 $('leer').hidden = !voz;
 $('leer').onclick = leerPaso;
-$('oir').onclick = () => { const o = objetivo(); if (o) oir(o.midi); };
+$('oir').onclick = () => { pararMusica(); const o = objetivo(); if (o) oir(o.midi); };
 $('repetir').onclick = () => abrirLeccion(leccion);
 $('saltar').onclick = () => { if (objetivo()) avanzar(false); };
 $('exigencia').value = exigencia;
@@ -494,6 +599,7 @@ botonesCuerda();
 listaLecciones();
 abrirVista(vista);
 new ResizeObserver(() => {
+  if (vista === 'clase' && fase === 'paso' && pasoActual().tipo === 'duo') pentagrama();
   if (!modo()) return;
   diapason();
   if (modo() === 'serie') pentagrama();

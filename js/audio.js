@@ -40,24 +40,45 @@ export function apagar() {
   flujo = null;
 }
 
-function sonar(hz, dura, fuerza) {
-  const t = contexto.currentTime;
+let sonando = [];
+
+/** @param t momento de inicio en el reloj del contexto; dura en segundos */
+function sonar(hz, t, dura, fuerza) {
   const oscilador = contexto.createOscillator(), filtro = contexto.createBiquadFilter(), volumen = contexto.createGain();
+  const subida = Math.min(0.06, dura / 4), bajada = Math.min(0.25, dura / 3);
   oscilador.type = 'sawtooth';
   oscilador.frequency.value = hz;
   filtro.frequency.value = 2200;
   volumen.gain.setValueAtTime(0, t);
-  volumen.gain.linearRampToValueAtTime(fuerza, t + 0.08);
-  volumen.gain.setValueAtTime(fuerza, t + dura - 0.3);
+  volumen.gain.linearRampToValueAtTime(fuerza, t + subida);
+  volumen.gain.setValueAtTime(fuerza, t + dura - bajada);
   volumen.gain.linearRampToValueAtTime(0, t + dura);
   oscilador.connect(filtro).connect(volumen).connect(contexto.destination);
   oscilador.start(t);
   oscilador.stop(t + dura + 0.05);
+  sonando.push(oscilador);
+  oscilador.onended = () => { sonando = sonando.filter(o => o !== oscilador); };
+}
+
+export function callarNotas() {
+  sonando.forEach(o => o.stop());
+  sonando = [];
 }
 
 /** Toca una nota y devuelve cuántos ms conviene ignorar el micrófono para no oírse a sí misma. */
 export function tocar(hz) {
   activarContexto().catch(() => {});
-  sonar(hz, 1.4, 0.18);
+  sonar(hz, contexto.currentTime, 1.4, 0.18);
   return 1750;
+}
+
+/**
+ * Toca varias notas a tiempo.
+ * @param notas [{ hz, inicio, dura, fuerza }], con inicio y dura en tiempos (negras)
+ * @param negra segundos que dura una negra
+ */
+export function tocarNotas(notas, negra) {
+  activarContexto().catch(() => {});
+  const t = contexto.currentTime + 0.1;
+  for (const n of notas) sonar(n.hz, t + n.inicio * negra, n.dura * negra * 0.95, n.fuerza);
 }

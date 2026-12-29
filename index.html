@@ -30,18 +30,29 @@
       <p><strong>Ten a mano:</strong> <span id="clase-necesitas"></span></p>
       <div class="fila"><button id="empezar"></button><button id="desde-cero">Empezar de cero</button><span id="clase-duracion"></span></div>
     </div>
-    <h2>Qué sigue</h2>
-    <p>Las próximas clases seguirán, en su orden, el método de <a href="https://imslp.org/wiki/Leichtester_Anfang_im_Violinspiel,_Op.38_(Wohlfahrt,_Franz)">Wohlfahrt, Op. 38</a>. Todavía no están construidas. Mientras tanto, en Practicar tienes ocho lecciones cortas.</p>
+    <h2>Todas las clases</h2>
+    <div id="clases"></div>
+    <p class="nota-pie">Desde la clase 2 seguimos, en su orden, el método de <a href="https://imslp.org/wiki/Leichtester_Anfang_im_Violinspiel,_Op.38_(Wohlfahrt,_Franz)">Wohlfahrt, Op. 38</a>. La clase 3 vendrá con los ejercicios 5 a 12: primer y segundo dedo.</p>
   </div>
 
   <div id="clase-paso" class="vista" hidden>
     <div class="fila entre"><span id="paso-numero"></span><div class="fila"><span id="reloj" role="timer"></span><button id="pausa">Pausar</button></div></div>
     <div id="avance" aria-hidden="true"></div>
     <h2 id="paso-titulo"></h2>
+    <blockquote id="libro"><span id="libro-texto"></span> <cite>Wohlfahrt, Op. 38</cite></blockquote>
     <div id="explicacion"><ul id="paso-texto"></ul><div id="lamina" role="img"></div></div>
     <div id="guia-arco"><strong id="guia-texto">Abajo 1</strong><div><i id="guia-punto"></i></div></div>
     <div id="logros" class="fila"></div>
     <div id="caja-pentagrama-clase" class="caja-pentagrama"><svg id="pentagrama-clase" role="img" aria-label="Notas de este paso"></svg></div>
+    <div id="musica">
+      <div id="cuales" class="fila"></div>
+      <div class="fila">
+        <button id="solo-maestro">Solo el maestro</button><button id="oir-ejercicio">Oír las dos voces</button>
+        <span class="fila"><label for="tempo">Velocidad</label>
+          <select id="tempo"><option value="50">Lenta</option><option value="66">Media</option><option value="84">Rápida</option></select></span>
+        <button id="parar-musica" hidden>Parar</button><span id="conteo" aria-live="off"></span>
+      </div>
+    </div>
     <div class="fila">
       <button id="siguiente">Siguiente paso</button><button id="atras">Atrás</button>
       <button id="leer">Leer en voz alta</button><button id="salir">Salir</button>
@@ -49,7 +60,7 @@
   </div>
 
   <div id="clase-final" class="vista" hidden>
-    <h2>Terminaste la clase 1</h2>
+    <h2 id="final-titulo"></h2>
     <p>Esto es lo que sigue esta semana:</p>
     <ul id="tarea"></ul>
     <p>Si puedes, que un profesor te revise la postura y el agarre del arco: la app te oye, pero no te ve.</p>

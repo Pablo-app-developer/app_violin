@@ -1,7 +1,22 @@
 // Ilustraciones de las clases.
 const texto = (x, y, t, ancla = 'middle') => `<text x="${x}" y="${y}" text-anchor="${ancla}">${t}</text>`;
 
+// Distancia real de cada semitono a la cejilla, a escala.
+const enCuerda = semitonos => 62 + 900 * (1 - 2 ** (-semitonos / 12));
+
 export const LAMINAS = {
+  primerDedo: {
+    alt: 'Dónde va el primer dedo. En sol, re y la, a un tono de la cejilla. En mi, pegado a la cejilla, a un semitono.',
+    svg: `<svg viewBox="0 0 360 200">
+      <path d="M52 14 H360 V174 H52Z" fill="#1a1012"/><rect x="46" y="10" width="9" height="168" rx="3" fill="#fff3df"/>
+      ${[['Mi', 1, 'Fa'], ['La', 2, 'Si'], ['Re', 2, 'Mi'], ['Sol', 2, 'La']].map(([c, s, n], i) => {
+        const y = 34 + i * 40, x = enCuerda(s);
+        return `<path d="M46 ${y} H360" stroke="#d9d2cf" stroke-width="${1.4 + i * 0.7}"/>${texto(20, y + 5, c)}
+          <circle cx="${x}" cy="${y}" r="15" fill="#f3c88c"/><text x="${x}" y="${y + 5}" text-anchor="middle" style="fill:#2c0a14">1</text>${texto(x + 24, y - 6, n, 'start')}`;
+      }).join('')}
+      ${texto(50, 195, 'Cejilla')}
+    </svg>`,
+  },
   arco: {
     alt: 'El arco: punta, vara, cerdas, nuez y tornillo. Entre la vara y las cerdas cabe un lápiz.',
     svg: `<svg viewBox="0 0 360 150">
