@@ -50,6 +50,7 @@ Requiere Node.js 22 o posterior, sin dependencias. Las pruebas usan sonido gener
 | `js/laminas.js` | Ilustraciones de las clases |
 | `js/progreso.js` | Registro de práctica |
 | `js/guias.js` | Distancias de las guías y la mano en cada tonalidad |
+| `js/afinador.js` | Qué girar y hacia dónde al afinar cada cuerda |
 | `js/ritmo.js` | Compara lo que sonó con lo escrito: entradas, duración y silencios |
 | `js/pantalla.js` | Mantiene la pantalla encendida |
 | `js/dibujo.js` | Diapasón y pentagrama en SVG |

@@ -5,7 +5,8 @@ import { CANCIONES, deCorrido, ejercicio, recorrido } from './metodo.js';
 import { CLASES } from './clases.js';
 import { LAMINAS, laminaGuias } from './laminas.js';
 import { TONALIDADES, corrida, dondeCae, manoEn } from './guias.js';
-import { cargar, fechaLocal, guardar, normalizar, registrar, registrarRitmo, resumen } from './progreso.js';
+import { consejoAfinador } from './afinador.js';
+import { avanceMasNuevo, cargar, fechaLocal, guardar, normalizar, registrar, registrarRitmo, resumen } from './progreso.js';
 import { evaluar, explicar, medirRetraso } from './ritmo.js';
 import { cuidarPantalla, pantallaNegada } from './pantalla.js';
 import { abrirNube, subir } from './nube.js';
@@ -99,7 +100,7 @@ function diapason() {
     objetivo: objetivo(),
     dedos: dedosVisibles(),
     guias: conGuias || modo() === 'comprobar',
-    alTocarCuerda: i => { if (vista === 'afinar') fijarCuerda(i); if (modo() === 'mapa') mirarNota(nota(i, 0)); oir(CUERDAS[i].midi); },
+    alTocarCuerda: i => { if (modo() === 'afinar') fijarCuerda(i); if (modo() === 'mapa') mirarNota(nota(i, 0)); oir(CUERDAS[i].midi); },
     alTocarDedo: modo() === 'mapa' ? n => { mirarNota(n); oir(n.midi); } : null,
   });
 }
@@ -507,12 +508,19 @@ function abrirPaso(i) {
   verLogros();
   prepararEscucha();
   if (['serie', 'duo'].includes(p.tipo)) pentagrama();
+  anotarAvance(clase, i);
   persistir();
+}
+
+/** Guarda dónde va, para seguir desde otro dispositivo. */
+function anotarAvance(c, i) {
+  if (progreso.avance?.clase !== c.id || progreso.avance.paso !== i) progreso.avance = { clase: c.id, paso: i, cuando: Date.now() };
 }
 
 function irAPaso(i) {
   if (i >= clase.pasos.length) {
     progreso.clases[clase.id] = fechaLocal();
+    anotarAvance(CLASES[CLASES.indexOf(clase) + 1] || clase, 0);
     paso = 0;
     fase = 'final';
     if (audio.escuchando()) apagarMicrofono();
@@ -848,6 +856,7 @@ function alOir(hz) {
     sostenida = afinada ? sostenida + dt : 0;
     if (sostenida > 800 && !afinadas.has(o.cuerda)) {
       afinadas.add(o.cuerda);
+      if (fijada !== null) { fijada = null; diapason(); } // sigue con la próxima
       if (afinadas.size === 4) lograr();
       verLogros();
     }
@@ -915,14 +924,14 @@ function contarArcada(dt, desvio) {
 function consejo(hz, o, desvio, afinada) {
   const alta = desvio > 0;
   if (afinada) return modo() === 'afinar' ? (logrado ? 'Las cuatro cuerdas están afinadas.' : '¡Afinada! Pasa a la siguiente cuerda.') : '¡Afinado! Sostenla.';
+  if (modo() === 'afinar') return consejoAfinador(desvio, fijada !== null);
   if (Math.abs(desvio) > 150) {
-    if (modo() === 'afinar') return alta ? 'Está muy alta: afloja la clavija poco a poco.' : 'Está muy baja: sube con la clavija, despacio.';
     const suena = nombreNota(Math.round(69 + 12 * Math.log2(hz / la)));
     return `Suena ${min(suena)} y buscamos ${min(nombreDe(o))}. Revisa cuerda y dedo.`;
   }
   const cuanto = Math.abs(desvio) > 45 ? '' : 'un poquito ';
   if (o.dedo) return `Está ${cuanto}${alta ? 'alta: corre el dedo hacia la voluta.' : 'baja: corre el dedo hacia el puente.'}`;
-  return `Está ${cuanto}${alta ? 'alta: afloja la cuerda.' : 'baja: aprieta la cuerda.'}`;
+  return `La cuerda está ${cuanto}${alta ? 'alta' : 'baja'}: afínala antes de seguir.`;
 }
 
 function apagarMicrofono() {
@@ -1026,12 +1035,18 @@ new ResizeObserver(() => {
 abrirNube().then(guardado => {
   if (guardado === undefined) return;
   $('donde').textContent = 'Tu progreso se guarda en privado con tu cuenta.';
-  const nube = normalizar(guardado);
+  const nube = normalizar(guardado), aqui = progreso.avance, nuevo = avanceMasNuevo(aqui, nube.avance);
   if (nube.total > progreso.total || Object.keys(nube.ritmo).length > Object.keys(progreso.ritmo).length || Object.keys(nube.clases).length > Object.keys(progreso.clases).length) {
     progreso = nube;
     listaLecciones();
     if (vista === 'progreso') verProgreso();
     if (vista === 'clase' && fase === 'portada') verClase();
   }
-  if (progreso.total || Object.keys(progreso.clases).length || Object.keys(progreso.ritmo).length) persistir();
+  progreso.avance = nuevo;
+  if (nuevo && nuevo !== aqui && fase === 'portada') {
+    clase = CLASES.find(c => c.id === nuevo.clase) || clase;
+    paso = Math.min(nuevo.paso, clase.pasos.length - 1);
+    if (vista === 'clase') verClase();
+  }
+  if (nuevo || progreso.total || Object.keys(progreso.clases).length || Object.keys(progreso.ritmo).length) persistir();
 });

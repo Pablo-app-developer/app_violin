@@ -30,7 +30,8 @@ export const CLASES = [
         tipo: 'afinar', minutos: 5, titulo: 'Afina las cuatro cuerdas',
         texto: [
           'Empieza por la cuerda la y sigue con re, sol y mi.',
-          'Cerca de la nota, usa el tornillo fino. Lejos, la clavija, con giros muy pequeños y sin pasarte.',
+          'Antes de girar nada, pulsa en el dibujo el círculo de la cuerda que vas a afinar.',
+          'Cerca de la nota, usa el microafinador, el tornillo pequeño del cordal. Lejos, la clavija, con giros mínimos y tocando después de cada uno.',
         ],
       },
       {

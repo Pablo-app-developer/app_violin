@@ -3,7 +3,7 @@ import { SEMITONOS, semitonosDe } from './notas.js';
 // Registro de práctica. Vive en el almacenamiento de este navegador.
 const CLAVE = 'violin-al-oido';
 
-export const progresoVacio = () => ({ total: 0, notas: {}, dias: {}, terminadas: {}, clases: {}, ritmo: {} });
+export const progresoVacio = () => ({ total: 0, notas: {}, dias: {}, terminadas: {}, clases: {}, ritmo: {}, avance: null });
 
 /** Completa lo que falte y convierte los datos de la primera versión publicada. */
 export function normalizar(p) {
@@ -45,6 +45,9 @@ export function registrarRitmo(progreso, id, parte, tempo, dia = fechaLocal()) {
   const antes = progreso.ritmo[id];
   progreso.ritmo[id] = { veces: (antes?.veces || 0) + 1, ultima: parte, tempo, mejor: Math.max(parte, antes?.mejor || 0), dia };
 }
+
+/** Dónde va la persona en las clases: el avance más nuevo de dos dispositivos. avance = { clase, paso, cuando } */
+export const avanceMasNuevo = (a, b) => (b?.cuando ?? 0) > (a?.cuando ?? 0) ? b : a;
 
 /** Notas practicadas, de la más difícil a la más fácil. */
 export const resumen = progreso => Object.entries(progreso.notas)

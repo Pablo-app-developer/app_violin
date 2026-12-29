@@ -35,3 +35,12 @@ test('distingue el primer dedo pegado a la cejilla', () => {
   registrar(p, nota(3, 1, -1), 20);
   assert.deepEqual(resumen(p).map(r => r.semitonos), [1, 2]);
 });
+
+test('sigue en el avance más nuevo entre dos dispositivos', async () => {
+  const { avanceMasNuevo } = await import('../js/progreso.js');
+  const celular = { clase: 'clase-2', paso: 3, cuando: 200 }, computador = { clase: 'clase-1', paso: 0, cuando: 100 };
+  assert.equal(avanceMasNuevo(computador, celular), celular);
+  assert.equal(avanceMasNuevo(celular, computador), celular);
+  assert.equal(avanceMasNuevo(null, celular), celular);
+  assert.equal(avanceMasNuevo(celular, null), celular);
+});
