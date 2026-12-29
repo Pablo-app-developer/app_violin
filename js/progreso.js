@@ -1,12 +1,21 @@
 // Registro de práctica. Vive en el almacenamiento de este navegador.
 const CLAVE = 'violin-al-oido';
 
-export const progresoVacio = () => ({ total: 0, notas: {}, dias: {}, terminadas: {} });
+export const progresoVacio = () => ({ total: 0, notas: {}, dias: {}, terminadas: {}, clases: {} });
+
+/** Completa lo que falte y convierte los datos de la primera versión publicada. */
+export function normalizar(p) {
+  if (p?.notes) {
+    const notas = Object.fromEntries(Object.entries(p.notes).map(([k, v]) => [k, { n: v.n, abs: v.abs, suma: v.sum }]));
+    p = { total: p.total, notas, dias: p.days, terminadas: p.done };
+  }
+  return { ...progresoVacio(), ...p };
+}
 
 export function cargar(almacen = globalThis.localStorage) {
   let datos = {};
   try { datos = JSON.parse(almacen.getItem(CLAVE)) || {}; } catch { /* sin datos o bloqueado */ }
-  return { ajustes: datos.ajustes || {}, progreso: { ...progresoVacio(), ...datos.progreso } };
+  return { ajustes: datos.ajustes || {}, progreso: normalizar(datos.progreso || datos.st) };
 }
 
 export function guardar(datos, almacen = globalThis.localStorage) {

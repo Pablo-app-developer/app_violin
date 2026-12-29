@@ -1,30 +1,55 @@
 import { CUERDAS, SEMITONOS, centesimas, frecuencia, nombreNota, nota } from './notas.js';
 import { mediana } from './detector.js';
 import { LECCIONES } from './lecciones.js';
-import { cargar, guardar, registrar, resumen } from './progreso.js';
+import { CLASES, RUTA } from './clases.js';
+import { LAMINAS } from './laminas.js';
+import { cargar, fechaLocal, guardar, normalizar, registrar, resumen } from './progreso.js';
+import { abrirNube, subir } from './nube.js';
 import { BIEN, MAL, dibujarDiapason, dibujarPentagrama, moverPunto } from './dibujo.js';
 import * as audio from './audio.js';
 
 const $ = id => document.getElementById(id);
 const min = texto => texto.toLowerCase();
-const VISTAS = ['afinar', 'practicar', 'progreso'];
+const VISTAS = ['clase', 'afinar', 'practicar', 'progreso'];
 const TOLERANCIA_AFINADOR = 5; // centésimas; la de las lecciones la elige la persona
 const SOSTENER = 450; // ms que hay que mantener la nota afinada para avanzar
+const ARCADA = 3000;  // ms de sonido limpio y seguido que cuentan como una arcada
+const AMEN = [[50, 62, 66, 69, 74], [45, 61, 64, 69, 73]]; // re mayor y la mayor
 
-const { ajustes, progreso } = cargar();
-let vista = VISTAS.includes(ajustes.vista) ? ajustes.vista : 'afinar';
+let { ajustes, progreso } = cargar();
+let vista = VISTAS.includes(ajustes.vista) ? ajustes.vista : 'clase';
 let leccion = LECCIONES.find(l => l.id === ajustes.leccion) || LECCIONES[0];
 let exigencia = [10, 20, 30].includes(ajustes.exigencia) ? ajustes.exigencia : 30;
 let la = ajustes.la === 442 ? 442 : 440;
 
-let actual = 0, marcas = [];          // avance en la lección
+const clase = CLASES[0];
+let fase = 'portada';                 // portada, paso o final
+let paso = Number.isInteger(ajustes.paso) && clase.pasos[ajustes.paso] ? ajustes.paso : 0;
+let logrado = false, afinadas = new Set(), arcadas = 0, limpia = 0;
+let restante = 0, corriendo = false, ultimoTic = 0, inicioPaso = 0;
+
+let serie = leccion.notas;            // notas que se están tocando, en una lección o en una clase
+let actual = 0, marcas = [];          // avance en la serie
 let fijada = null, detectada = 2;     // cuerda en el afinador (fijada = null: la detecta sola)
 let ultimas = [], sostenida = 0, anotada = false;
 let ignorarHasta = 0, silencioHasta = 0, ultimaLectura = 0, ultimoSonido = 0;
 
-const objetivo = () => vista === 'practicar' ? leccion.notas[actual] ?? null : nota(fijada ?? detectada, 0);
-const tolerancia = () => vista === 'afinar' ? TOLERANCIA_AFINADOR : exigencia;
-const persistir = () => guardar({ ajustes: { vista, leccion: leccion.id, exigencia, la }, progreso });
+const pasoActual = () => clase.pasos[paso];
+/** Qué se hace con el micrófono: afinar, serie, arcadas, o nada. */
+function modo() {
+  if (vista === 'clase') return fase === 'paso' && pasoActual().tipo !== 'leer' ? pasoActual().tipo : null;
+  return { afinar: 'afinar', practicar: 'serie' }[vista] ?? null;
+}
+function objetivo() {
+  if (modo() === 'serie') return serie[actual] ?? null;
+  return nota(modo() === 'arcadas' ? pasoActual().cuerda : fijada ?? detectada, 0);
+}
+const tolerancia = () => modo() === 'afinar' ? TOLERANCIA_AFINADOR : vista === 'clase' ? 30 : exigencia;
+const sostenerNota = () => vista === 'clase' && pasoActual().sostener || SOSTENER;
+function persistir() {
+  guardar({ ajustes: { vista, leccion: leccion.id, exigencia, la, paso }, progreso });
+  subir(progreso);
+}
 
 // ---------- Lo que se ve ----------
 
@@ -40,15 +65,17 @@ function diapason() {
   });
 }
 
-const pentagrama = () => dibujarPentagrama($('pentagrama'), leccion.notas, actual, marcas);
+const pentagrama = () => dibujarPentagrama($(vista === 'clase' ? 'pentagrama-clase' : 'pentagrama'), serie, actual, marcas);
 
 function enEspera() {
   const o = objetivo();
   $('nota').textContent = o ? nombreNota(o.midi) : '¡Listo!';
   $('aguja').style.cssText = 'left:50%;opacity:.25';
   moverPunto($('diapason'), null);
-  if (!o) decir('Terminaste la lección. Repítela o pasa a la siguiente.');
-  else if (vista === 'practicar') decir(`Cuerda ${min(CUERDAS[o.cuerda].nombre)}, ${o.dedo ? `dedo ${o.dedo}` : 'al aire'}.`);
+  if (!o) decir(vista === 'clase' ? 'Muy bien. Pasa al siguiente paso.' : 'Terminaste la lección. Repítela o pasa a la siguiente.');
+  else if (modo() === 'arcadas') decir(logrado ? 'Muy bien. Pasa al siguiente paso o sigue practicando.' : audio.escuchando() ? `Van ${arcadas} de ${pasoActual().cantidad}. Arco lento y parejo.` : 'Activa el micrófono para contar tus arcadas.');
+  else if (modo() === 'afinar' && logrado) decir('Las cuatro cuerdas están afinadas. Pasa al siguiente paso.');
+  else if (modo() === 'serie') decir(`Cuerda ${min(CUERDAS[o.cuerda].nombre)}, ${o.dedo ? `dedo ${o.dedo}` : 'al aire'}.`);
   else decir(audio.escuchando() ? `Toca la cuerda ${min(nombreNota(o.midi))}.` : 'Activa el micrófono y toca una cuerda.');
 }
 
@@ -132,6 +159,7 @@ function fijarCuerda(i) {
 
 function abrirLeccion(l) {
   leccion = l;
+  serie = l.notas;
   actual = 0;
   marcas = [];
   $('titulo-leccion').textContent = l.titulo;
@@ -146,9 +174,11 @@ function abrirLeccion(l) {
 
 function avanzar(afinada) {
   marcas[actual++] = afinada;
-  if (actual >= leccion.notas.length) {
-    if (marcas.every(Boolean)) progreso.terminadas[leccion.id] = true;
-    listaLecciones();
+  if (actual >= serie.length) {
+    const id = vista === 'clase' ? pasoActual().leccion : leccion.id;
+    if (id && marcas.every(Boolean)) progreso.terminadas[id] = true;
+    if (vista === 'clase') lograr();
+    else listaLecciones();
     persistir();
   }
   reiniciarEscucha();
@@ -159,21 +189,176 @@ function avanzar(afinada) {
 
 function abrirVista(v) {
   vista = v;
+  callar();
   for (const x of VISTAS) {
     $(`vista-${x}`).hidden = x !== v;
     $(`ir-${x}`).setAttribute('aria-pressed', x === v);
   }
-  $('tablero').hidden = $('escucha').hidden = v === 'progreso';
-  $('campo-exigencia').hidden = v === 'afinar';
+  if (v === 'practicar') return prepararEscucha(), abrirLeccion(leccion);
+  if (v === 'clase') verClase();
+  else prepararEscucha();
+  if (v === 'progreso') verProgreso();
+  persistir();
+}
+
+/** Muestra el diapasón y la aguja solo cuando hacen falta. */
+function prepararEscucha() {
+  $('escucha').hidden = !modo();
+  // Con cuerdas al aire el diapasón no aporta; en el celular aleja el micrófono.
+  const sinDedos = vista === 'clase' && (modo() === 'arcadas' || modo() === 'serie' && serie.every(n => !n.dedo));
+  $('tablero').hidden = !modo() || sinDedos;
+  $('campo-exigencia').hidden = vista !== 'practicar';
   zonaAfinada();
   reiniciarEscucha();
-  if (v === 'progreso') verProgreso();
-  else {
-    diapason();
-    if (v === 'practicar') pentagrama();
-    enEspera();
+  if (!modo()) return;
+  diapason();
+  enEspera();
+}
+
+// ---------- Clase guiada ----------
+
+const lista = (id, textos) => $(id).replaceChildren(...textos.map(t => {
+  const li = document.createElement('li');
+  li.textContent = t;
+  return li;
+}));
+
+function verClase() {
+  for (const f of ['portada', 'paso', 'final']) $(`clase-${f}`).hidden = fase !== f;
+  corriendo = false;
+  callar();
+  if (fase === 'portada') {
+    $('clase-titulo').textContent = clase.titulo;
+    $('clase-meta').textContent = clase.meta;
+    $('clase-necesitas').textContent = clase.necesitas;
+    $('clase-duracion').textContent = `${clase.pasos.length} pasos, ${clase.pasos.reduce((t, p) => t + p.minutos, 0)} minutos`;
+    $('empezar').textContent = paso ? `Continuar en el paso ${paso + 1}` : progreso.clases[clase.id] ? 'Repetir la clase' : 'Empezar la clase';
+    $('desde-cero').hidden = !paso;
+    verRuta();
+    prepararEscucha();
+  } else if (fase === 'final') {
+    lista('tarea', clase.tarea);
+    prepararEscucha();
+  } else abrirPaso(paso);
+}
+
+function verRuta() {
+  $('ruta').replaceChildren(...RUTA.map(r => {
+    const li = document.createElement('li'), t = document.createElement('strong'), d = document.createElement('span');
+    const hecha = r.clase && progreso.clases[r.clase];
+    li.className = r.clase ? 'disponible' : '';
+    t.textContent = r.titulo;
+    d.textContent = r.logro + (hecha ? '. Completada ✓' : r.clase ? '. Empieza aquí' : '');
+    li.append(t, d);
+    return li;
+  }));
+}
+
+function abrirPaso(i) {
+  paso = i;
+  const p = pasoActual();
+  logrado = false;
+  afinadas = new Set();
+  arcadas = limpia = 0;
+  fijada = null;
+  if (p.tipo === 'serie') {
+    serie = p.notas || LECCIONES.find(l => l.id === p.leccion).notas;
+    actual = 0;
+    marcas = [];
   }
+  callar();
+  $('paso-numero').textContent = `Paso ${i + 1} de ${clase.pasos.length}`;
+  $('avance').replaceChildren(...clase.pasos.map((_, k) => {
+    const s = document.createElement('span');
+    s.className = k < i ? 'hecho' : k === i ? 'este' : '';
+    return s;
+  }));
+  $('paso-titulo').textContent = p.titulo;
+  lista('paso-texto', p.texto);
+  const lamina = LAMINAS[p.lamina];
+  $('lamina').hidden = !lamina;
+  $('lamina').innerHTML = lamina?.svg || ''; // dibujos propios de laminas.js
+  $('lamina').setAttribute('aria-label', lamina?.alt || '');
+  $('caja-pentagrama-clase').hidden = p.tipo !== 'serie';
+  $('acordes').hidden = !p.acordes;
+  $('guia-arco').hidden = p.tipo !== 'arcadas';
+  $('atras').disabled = i === 0;
+  $('siguiente').textContent = i === clase.pasos.length - 1 ? 'Terminar la clase' : 'Siguiente paso';
+  $('siguiente').classList.toggle('principal', p.tipo === 'leer');
+  restante = p.minutos * 60;
+  corriendo = true;
+  ultimoTic = inicioPaso = performance.now();
+  reloj();
+  verLogros();
+  prepararEscucha();
+  if (p.tipo === 'serie') pentagrama();
   persistir();
+}
+
+function irAPaso(i) {
+  if (i >= clase.pasos.length) {
+    progreso.clases[clase.id] = fechaLocal();
+    paso = 0;
+    fase = 'final';
+    if (audio.escuchando()) apagarMicrofono();
+    verClase();
+    persistir();
+  } else abrirPaso(i);
+  $('vista-clase').scrollIntoView({ block: 'start' });
+}
+
+function verLogros() {
+  const p = pasoActual();
+  $('logros').hidden = !['afinar', 'arcadas'].includes(p.tipo);
+  const marcas = p.tipo === 'afinar'
+    ? CUERDAS.map((c, i) => [c.nombre, afinadas.has(i)])
+    : Array.from({ length: p.cantidad || 0 }, (_, i) => [i + 1, i < arcadas]);
+  $('logros').replaceChildren(...marcas.map(([t, listo]) => {
+    const s = document.createElement('span');
+    s.textContent = t + (listo && p.tipo === 'afinar' ? ' ✓' : '');
+    s.className = listo ? 'listo' : '';
+    return s;
+  }));
+}
+
+function lograr() {
+  logrado = true;
+  $('siguiente').classList.add('principal');
+}
+
+function reloj() {
+  const ahora = performance.now();
+  if (corriendo) restante = Math.max(0, restante - (ahora - ultimoTic) / 1000);
+  ultimoTic = ahora;
+  const s = Math.ceil(restante);
+  $('reloj').textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Tiempo cumplido';
+  $('pausa').textContent = corriendo ? 'Pausar' : 'Seguir';
+  $('pausa').hidden = !s;
+  if (pasoActual().tipo === 'arcadas' && corriendo) {
+    const t = Math.floor((ahora - inicioPaso) / 1000) % 8;
+    $('guia-texto').textContent = `${t < 4 ? 'Abajo' : 'Arriba'} ${t % 4 + 1}`;
+    $('guia-punto').style.left = `${t < 4 ? (t + 1) * 25 : 100 - (t - 3) * 25}%`;
+  }
+}
+setInterval(() => { if (vista === 'clase' && fase === 'paso') reloj(); }, 200);
+
+const voz = window.speechSynthesis;
+let hablando = false;
+function callar() {
+  voz?.cancel();
+  if (hablando) silencioHasta = performance.now() + 300;
+  hablando = false;
+  $('leer').textContent = 'Leer en voz alta';
+}
+function leerPaso() {
+  if (hablando) return callar();
+  const p = pasoActual(), frase = new SpeechSynthesisUtterance([p.titulo, ...p.texto].join('. '));
+  frase.lang = 'es-CO';
+  frase.rate = 0.95;
+  frase.onend = frase.onerror = () => { if (hablando) callar(); };
+  hablando = true;
+  $('leer').textContent = 'Parar la voz';
+  voz.speak(frase);
 }
 
 function oir(midi) {
@@ -185,10 +370,11 @@ function oir(midi) {
 function alOir(hz) {
   const ahora = performance.now(), dt = Math.min(ahora - ultimaLectura, 120);
   ultimaLectura = ahora;
-  if (vista === 'progreso') return;
-  if (ahora < silencioHasta) { ultimas = []; return; }
+  if (!modo()) return;
+  if (hablando || ahora < silencioHasta) { ultimas = []; return; }
   if (!hz) {
     ultimas = [];
+    if (ahora - ultimoSonido > 200) limpia = 0; // la arcada se cortó
     if (ultimoSonido && ahora - ultimoSonido > 700) { ultimoSonido = 0; sostenida = 0; enEspera(); }
     return;
   }
@@ -198,7 +384,7 @@ function alOir(hz) {
   if (ultimas.length < 3) return;
   hz = mediana(ultimas);
 
-  if (vista === 'afinar' && fijada === null) {
+  if (modo() === 'afinar' && fijada === null) {
     const lejos = CUERDAS.map(c => Math.abs(centesimas(hz, c.midi, la)));
     const cercana = lejos.indexOf(Math.min(...lejos));
     if (cercana !== detectada) { detectada = cercana; diapason(); }
@@ -207,7 +393,7 @@ function alOir(hz) {
   const o = objetivo();
   if (!o || ahora < ignorarHasta) return;
   // Al cambiar de nota, la anterior sigue sonando un momento: no cuenta como error.
-  const previa = vista === 'practicar' ? leccion.notas[actual - 1] : null;
+  const previa = modo() === 'serie' ? serie[actual - 1] : null;
   if (previa && previa.midi !== o.midi && !anotada && Math.abs(centesimas(hz, previa.midi, la)) < 40) return;
 
   const desvio = centesimas(hz, o.midi, la), afinada = Math.abs(desvio) <= tolerancia();
@@ -215,7 +401,16 @@ function alOir(hz) {
   $('aguja').style.cssText = `left:${50 + Math.max(-50, Math.min(50, desvio)) * 0.98}%;opacity:1;background:${afinada ? BIEN : MAL}`;
   moverPunto($('diapason'), hz, o, afinada, la);
 
-  if (vista === 'practicar') {
+  if (modo() === 'arcadas') return contarArcada(dt, desvio);
+  if (modo() === 'afinar' && vista === 'clase') {
+    sostenida = afinada ? sostenida + dt : 0;
+    if (sostenida > 800 && !afinadas.has(o.cuerda)) {
+      afinadas.add(o.cuerda);
+      if (afinadas.size === 4) lograr();
+      verLogros();
+    }
+  }
+  if (modo() === 'serie') {
     const estable = ultimas.length === 5 && 1200 * Math.log2(Math.max(...ultimas) / Math.min(...ultimas)) < 25;
     if (!anotada && estable && Math.abs(desvio) < 120) {
       anotada = true;
@@ -225,14 +420,31 @@ function alOir(hz) {
     sostenida = afinada ? sostenida + dt : Math.abs(desvio) > 150 ? 0 : Math.max(0, sostenida - dt);
   }
   decir(consejo(hz, o, desvio, afinada));
-  if (vista === 'practicar' && sostenida > SOSTENER) avanzar(true);
+  if (modo() === 'serie' && sostenida > sostenerNota()) avanzar(true);
+}
+
+/** Cuenta el sonido claro y continuo: un chillido o un roce no dan una nota reconocible. */
+function contarArcada(dt, desvio) {
+  if (Math.abs(desvio) > 150) {
+    limpia = 0;
+    return decir('Suena otra cuerda. Ajusta la altura del codo.');
+  }
+  limpia += dt;
+  if (limpia >= ARCADA) {
+    limpia = 0;
+    arcadas++;
+    if (arcadas === pasoActual().cantidad) lograr();
+    verLogros();
+  }
+  const total = pasoActual().cantidad;
+  decir(arcadas >= total ? `¡Lograste las ${total}! Pasa al siguiente paso o sigue practicando.` : `Van ${arcadas} de ${total}. Sigue parejo.`);
 }
 
 function consejo(hz, o, desvio, afinada) {
   const alta = desvio > 0;
-  if (afinada) return vista === 'afinar' ? '¡Afinada! Pasa a la siguiente cuerda.' : '¡Afinado! Sostenla.';
+  if (afinada) return modo() === 'afinar' ? (logrado ? 'Las cuatro cuerdas están afinadas.' : '¡Afinada! Pasa a la siguiente cuerda.') : '¡Afinado! Sostenla.';
   if (Math.abs(desvio) > 150) {
-    if (vista === 'afinar') return alta ? 'Está muy alta: afloja la clavija poco a poco.' : 'Está muy baja: sube con la clavija, despacio.';
+    if (modo() === 'afinar') return alta ? 'Está muy alta: afloja la clavija poco a poco.' : 'Está muy baja: sube con la clavija, despacio.';
     const suena = nombreNota(Math.round(69 + 12 * Math.log2(hz / la)));
     return `Suena ${min(suena)} y buscamos ${min(nombreNota(o.midi))}. Revisa cuerda y dedo.`;
   }
@@ -245,12 +457,12 @@ function apagarMicrofono() {
   audio.apagar();
   $('microfono').textContent = 'Activar micrófono';
   $('microfono').classList.add('principal');
-  if (vista !== 'progreso') enEspera();
+  if (modo()) enEspera();
 }
 
 const ERRORES = {
   NotFoundError: 'No encontré ningún micrófono. Conecta uno y vuelve a intentarlo.',
-  NotAllowedError: 'El navegador no dio permiso para usar el micrófono. Actívalo con el candado junto a la dirección y vuelve a intentarlo.',
+  NotAllowedError: 'El navegador no dio permiso para usar el micrófono. Si acabas de aceptarlo, pulsa otra vez. Si abriste la app dentro de Claude, ábrela en Chrome.',
   SecurityError: 'El micrófono solo funciona en http://localhost o en una dirección https.',
 };
 
@@ -278,6 +490,15 @@ async function alternarMicrofono() {
 
 for (const v of VISTAS) $(`ir-${v}`).onclick = () => abrirVista(v);
 $('microfono').onclick = alternarMicrofono;
+$('empezar').onclick = () => { fase = 'paso'; verClase(); };
+$('desde-cero').onclick = () => { paso = 0; fase = 'paso'; verClase(); };
+$('siguiente').onclick = () => irAPaso(paso + 1);
+$('atras').onclick = () => irAPaso(paso - 1);
+$('salir').onclick = $('volver').onclick = () => { fase = 'portada'; if (audio.escuchando()) apagarMicrofono(); verClase(); };
+$('pausa').onclick = () => { corriendo = !corriendo; reloj(); };
+$('leer').hidden = !voz;
+$('leer').onclick = leerPaso;
+$('acordes').onclick = () => { silencioHasta = performance.now() + audio.tocarAcordes(AMEN.map(a => a.map(m => frecuencia(m, la)))); };
 $('oir').onclick = () => { const o = objetivo(); if (o) oir(o.midi); };
 $('repetir').onclick = () => abrirLeccion(leccion);
 $('saltar').onclick = () => { if (objetivo()) avanzar(false); };
@@ -287,10 +508,23 @@ $('la').value = la;
 $('la').onchange = e => { la = Number(e.target.value); persistir(); };
 
 botonesCuerda();
-abrirLeccion(leccion);
+listaLecciones();
 abrirVista(vista);
 new ResizeObserver(() => {
-  if (vista === 'progreso') return;
+  if (!modo()) return;
   diapason();
-  if (vista === 'practicar') pentagrama();
-}).observe($('diapason'));
+  if (modo() === 'serie') pentagrama();
+}).observe(document.querySelector('header'));
+
+abrirNube().then(guardado => {
+  if (guardado === undefined) return;
+  $('donde').textContent = 'Tu progreso se guarda en privado con tu cuenta.';
+  const nube = normalizar(guardado);
+  if (nube.total > progreso.total || Object.keys(nube.clases).length > Object.keys(progreso.clases).length) {
+    progreso = nube;
+    listaLecciones();
+    if (vista === 'progreso') verProgreso();
+    if (vista === 'clase' && fase === 'portada') verClase();
+  }
+  if (progreso.total || Object.keys(progreso.clases).length) persistir();
+});

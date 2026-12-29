@@ -1,12 +1,13 @@
 # Violín al oído
 
-Afinador y compañero de práctica para aprender violín desde cero. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
+Clases guiadas para aprender violín desde cero, con una meta: tocar piezas en la eucaristía. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
 
+- **Clase:** la clase 1, con ocho pasos, temporizador y lectura en voz alta, y la ruta hacia las piezas de misa. Las clases 2 a 8 están por construir.
 - **Afinar:** reconoce la cuerda y dice si hay que apretarla o aflojarla.
 - **Practicar:** ocho lecciones en primera posición, de las cuerdas al aire al *Himno a la alegría*, con pentagrama.
 - **Progreso:** qué notas cuestan más y cómo cambia la afinación cada día.
 
-El sonido se analiza en el navegador: no se graba ni se envía a ningún servidor. El progreso se guarda solo en el navegador que uses.
+El sonido se analiza en el navegador: no se graba ni se envía a ningún servidor. El progreso se guarda en el navegador que uses.
 
 ## Usarla en tu computador
 
@@ -35,8 +36,11 @@ Requiere Node.js 22 o posterior, sin dependencias. Las pruebas usan sonido gener
 | `js/detector.js` | Calcula la frecuencia que suena (algoritmo YIN) |
 | `js/notas.js` | Cuerdas, dedos, frecuencias y lugar en el pentagrama |
 | `js/lecciones.js` | Las lecciones |
+| `js/clases.js` | Las clases guiadas y la ruta |
+| `js/laminas.js` | Ilustraciones de las clases |
 | `js/progreso.js` | Registro de práctica |
 | `js/dibujo.js` | Diapasón y pentagrama en SVG |
+| `js/nube.js` | Copia del progreso en la cuenta, solo si se abre dentro de Claude |
 | `js/audio.js` | Micrófono y notas de referencia |
 | `js/app.js` | Une todo: vistas, avance y consejos |
 
@@ -51,6 +55,12 @@ Añade un elemento a la lista de `js/lecciones.js`. Cada nota es una cuerda (`S`
   notas: leer('L0 L1 L2 L1 L0'),
 },
 ```
+
+## Agregar una clase
+
+Las clases están en `js/clases.js`; al comienzo del archivo se explican los cuatro tipos de paso. Hoy la app abre la primera de la lista: al agregar la segunda habrá que añadir cómo elegirla.
+
+Las piezas de la ruta son de dominio público. Muchos cantos de misa actuales tienen derechos de autor: no los subas a un repositorio público sin permiso.
 
 ## Fuentes
 

@@ -2,7 +2,7 @@
 // Notas: cuerda (S = sol, R = re, L = la, M = mi) y dedo (0 al aire, 1, 2 o 3). "L1" es si.
 import { nota } from './notas.js';
 
-const leer = texto => texto.split(' ').map(x => nota('SRLM'.indexOf(x[0]), Number(x[1])));
+export const leer = texto => texto.split(' ').map(x => nota('SRLM'.indexOf(x[0]), Number(x[1])));
 
 export const LECCIONES = [
   {
