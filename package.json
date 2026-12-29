@@ -1,0 +1,10 @@
+{
+  "name": "app_violin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Violín al oído: afinador y compañero de práctica para aprender violín desde cero",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

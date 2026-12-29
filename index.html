@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Violín al oído</title>
+<meta name="description" content="Afinador y compañero de práctica para aprender violín desde cero. Te escucha por el micrófono y te dice si la nota está alta o baja.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Figtree:wght@400;600;700&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="css/estilos.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="ancho">
+  <h1>Violín al oído</h1>
+  <nav aria-label="Secciones">
+    <button id="ir-afinar">Afinar</button>
+    <button id="ir-practicar">Practicar</button>
+    <button id="ir-progreso">Progreso</button>
+  </nav>
+</header>
+
+<section id="tablero">
+  <div class="ancho"><svg id="diapason" role="group" aria-label="Diapasón del violín con las cuatro cuerdas y la posición de los dedos"></svg></div>
+</section>
+
+<section id="escucha" class="ancho">
+  <div id="lectura"><div id="nota"></div><div id="mensaje" aria-live="polite"></div></div>
+  <div id="medidor"><div id="zona"></div><div id="aguja"></div></div>
+  <div class="extremos"><span>Bajo</span><span>Afinado</span><span>Alto</span></div>
+  <div class="fila">
+    <button id="microfono" class="principal">Activar micrófono</button>
+    <button id="oir">Oír la nota</button>
+    <span id="campo-exigencia" class="fila" style="margin:0"><label for="exigencia">Exigencia</label>
+      <select id="exigencia"><option value="30">Suave</option><option value="20">Media</option><option value="10">Alta</option></select></span>
+    <span class="fila" style="margin:0"><label for="la">Nota la</label>
+      <select id="la"><option value="440">440 Hz</option><option value="442">442 Hz</option></select></span>
+  </div>
+  <p id="aviso" role="alert" hidden></p>
+</section>
+
+<main>
+<section id="vista-afinar" class="ancho vista">
+  <h2>Primero, afina las cuatro cuerdas</h2>
+  <div id="cuerdas" class="fila"></div>
+  <ol>
+    <li>Oye la nota, toca la cuerda al aire con el arco o con el dedo y mira la aguja.</li>
+    <li>Si está cerca, usa el tornillo fino junto al puente. Si está lejos, usa la clavija con giros muy pequeños.</li>
+    <li>Sube despacio y no te pases: la cuerda mi es la que más fácil se revienta.</li>
+  </ol>
+</section>
+
+<section id="vista-practicar" class="ancho vista" hidden>
+  <div class="fila" style="justify-content:space-between">
+    <h2 id="titulo-leccion"></h2>
+    <div class="fila"><button id="repetir">Repetir</button><button id="saltar">Saltar nota</button></div>
+  </div>
+  <p id="consejo"></p>
+  <div id="caja-pentagrama"><svg id="pentagrama" role="img" aria-label="Notas de la lección"></svg></div>
+  <p class="nota-pie">El número bajo cada nota es el dedo: 0 al aire, 1 índice, 2 medio, 3 anular. No hay que seguir un ritmo: sostén cada nota afinada y pasa a la siguiente.</p>
+  <div id="lecciones"></div>
+  <h2 style="margin-top:18px">Para seguir en papel</h2>
+  <p>El orden (cuerdas al aire, un dedo a la vez, escala y canción) es el habitual en los métodos para principiantes. Dos clásicos que puedes consultar gratis en IMSLP:
+    <a href="https://imslp.org/wiki/Leichtester_Anfang_im_Violinspiel,_Op.38_(Wohlfahrt,_Franz)">Wohlfahrt, Op. 38</a>, en una edición de 1882 con texto también en español, y
+    <a href="https://imslp.org/wiki/Violin_School_for_Beginners,_Op.6_(%C5%A0ev%C4%8D%C3%ADk,_Otakar)">Ševčík, Op. 6</a>.</p>
+</section>
+
+<section id="vista-progreso" class="ancho vista" hidden>
+  <h2 id="titulo-progreso"></h2>
+  <p id="sin-datos">Cuando practiques una lección con el micrófono, aquí verás qué notas te cuestan más y cómo mejora tu afinación cada día.</p>
+  <div id="con-datos" hidden>
+    <p><span id="total"></span> notas tocadas</p>
+    <p>Qué tan lejos cae el dedo al primer intento, en centésimas de semitono. Menos es mejor.</p>
+    <div id="por-nota"></div>
+    <h2>Por día</h2>
+    <div id="por-dia"></div>
+  </div>
+  <p class="nota-pie">Tu progreso se guarda solo en este navegador.</p>
+</section>
+</main>
+</body>
+</html>
