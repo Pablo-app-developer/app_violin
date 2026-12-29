@@ -2,7 +2,7 @@
 
 Clases guiadas para aprender violín desde cero. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
 
-- **Clase:** 18 clases por pasos, con temporizador y lectura en voz alta. La 1 enseña a sacar sonido. De la 2 a la 18 siguen, en orden, los ejercicios 1 a 50 de Wohlfahrt, Op. 38, con la voz del maestro para tocar acompañado.
+- **Clase:** 18 clases por pasos, con temporizador y lectura en voz alta. La 1 enseña a sacar sonido. De la 2 a la 18 siguen, en orden, los ejercicios 1 a 50 de Wohlfahrt, Op. 38, con la voz del maestro para tocar acompañado. Catorce terminan con una canción tradicional.
 - **Afinar:** reconoce la cuerda y dice si hay que apretarla o aflojarla.
 - **Practicar:** ocho lecciones en primera posición, de las cuerdas al aire al *Himno a la alegría*, con pentagrama.
 - **Progreso:** qué notas cuestan más y cómo cambia la afinación cada día.
@@ -39,6 +39,7 @@ Requiere Node.js 22 o posterior, sin dependencias. Las pruebas usan sonido gener
 | `js/clases.js` | La clase 1 y la lista de clases |
 | `js/clases-libro.js` | Las clases 2 a 18 |
 | `js/libro.js` | Los 50 ejercicios transcritos, con las voces de alumno y maestro |
+| `js/canciones.js` | Las 14 melodías tradicionales |
 | `js/metodo.js` | Lee esa notación y calcula cuerda, dedo y tiempos |
 | `js/laminas.js` | Ilustraciones de las clases |
 | `js/progreso.js` | Registro de práctica |
@@ -65,4 +66,4 @@ Transcribe los ejercicios en `js/libro.js` (la notación se explica al comienzo)
 
 ## Fuentes
 
-Desde la clase 2, los ejercicios son de Franz Wohlfahrt, *Easiest Elementary Method for Beginners*, Op. 38 (Carl Fischer, 1882), en dominio público. Las lecciones de Practicar y los textos de las clases son propios, salvo las citas marcadas. *Estrellita* es una melodía tradicional y el *Himno a la alegría* es de Beethoven. Para seguir en papel: [Wohlfahrt, Op. 38](https://imslp.org/wiki/Leichtester_Anfang_im_Violinspiel,_Op.38_(Wohlfahrt,_Franz)) y [Ševčík, Op. 6](https://imslp.org/wiki/Violin_School_for_Beginners,_Op.6_(%C5%A0ev%C4%8D%C3%ADk,_Otakar)), en IMSLP.
+Desde la clase 2, los ejercicios son de Franz Wohlfahrt, *Easiest Elementary Method for Beginners*, Op. 38 (Carl Fischer, 1882), en dominio público. Las lecciones de Practicar y los textos de las clases son propios, salvo las citas marcadas. Las canciones son melodías tradicionales o de dominio público, escritas aquí desde cero con acompañamiento propio. Para seguir en papel: [Wohlfahrt, Op. 38](https://imslp.org/wiki/Leichtester_Anfang_im_Violinspiel,_Op.38_(Wohlfahrt,_Franz)) y [Ševčík, Op. 6](https://imslp.org/wiki/Violin_School_for_Beginners,_Op.6_(%C5%A0ev%C4%8D%C3%ADk,_Otakar)), en IMSLP.

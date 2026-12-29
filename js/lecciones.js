@@ -36,7 +36,7 @@ export const LECCIONES = [
     notas: leer('L0 L1 L2 L3 M0 M1 M2 M3 M3 M2 M1 M0 L3 L2 L1 L0'),
   },
   {
-    id: 'estrellita', titulo: 'Estrellita', detalle: 'Melodía tradicional',
+    id: 'estrellita', titulo: 'Estrellita', detalle: 'En la mayor, cuerdas la y mi',
     consejo: 'Usa todo lo que ya sabes de las cuerdas la y mi.',
     notas: leer(
       'L0 L0 M0 M0 M1 M1 M0 L3 L3 L2 L2 L1 L1 L0 ' +
@@ -44,7 +44,7 @@ export const LECCIONES = [
       'L0 L0 M0 M0 M1 M1 M0 L3 L3 L2 L2 L1 L1 L0'),
   },
   {
-    id: 'himno', titulo: 'Himno a la alegría', detalle: 'Beethoven',
+    id: 'himno', titulo: 'Himno a la alegría', detalle: 'En re mayor, cuerdas re y la',
     consejo: 'Ahora en la cuerda re. El la se toca al aire.',
     notas: leer(
       'R2 R2 R3 L0 L0 R3 R2 R1 R0 R0 R1 R2 R2 R1 R1 ' +

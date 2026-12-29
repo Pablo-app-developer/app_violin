@@ -24,7 +24,7 @@ test('convierte el progreso de la primera versión', () => {
 });
 
 test('las clases recorren los ejercicios 1 a 50 sin saltos ni repetidos', () => {
-  const vistos = CLASES.flatMap(c => c.pasos.filter(p => p.tipo === 'duo').flatMap(p => p.ejercicios));
+  const vistos = CLASES.flatMap(c => c.pasos.filter(p => p.tipo === 'duo').flatMap(p => p.ejercicios)).filter(Number.isInteger);
   assert.deepEqual(vistos, Array.from({ length: 50 }, (_, i) => i + 1));
   assert.equal(CLASES.length, 18);
   assert.equal(new Set(CLASES.map(c => c.id)).size, 18);

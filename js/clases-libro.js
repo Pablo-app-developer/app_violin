@@ -1,6 +1,7 @@
 // Clases 2 a 18: siguen, en su orden, los ejercicios 1 a 50 de Wohlfahrt, Op. 38.
 // `libro` cita la edición de 1882; todo lo demás es texto de la app.
-// Cada clase: idea nueva (lo que se explica primero), ejercicios y tarea.
+// Cada clase: idea nueva (lo que se explica primero), ejercicios, una canción y tarea.
+import { PARTITURAS } from './canciones.js';
 
 export const DEL_LIBRO = [
   {
@@ -35,6 +36,7 @@ export const DEL_LIBRO = [
       { n: 7, titulo: 'en la cuerda re', texto: ['Fa va pegado a mi. Deja quieta la mano: solo se mueven los dedos.'] },
       { n: 8, titulo: 'en la cuerda sol', texto: ['Aquí si va separado de la. Mete el codo izquierdo un poco bajo el violín para alcanzar.'] },
     ],
+    cancion: { id: 'c-panecillos', texto: ['Solo tres notas en la cuerda sol: segundo dedo, primero y al aire.', 'Las notas huecas duran dos tiempos: un arco más largo. Es tu primera canción, así que tócala de memoria cuando te salga.'] },
     listo: 'no tengas que mirar los dedos en los n.º 6 y 7',
   },
   {
@@ -49,6 +51,7 @@ export const DEL_LIBRO = [
       { n: 11, titulo: 're y fa', texto: ['La misma forma de la mano que en el n.º 10, una cuerda más abajo.'] },
       { n: 12, titulo: 'sol y si', texto: ['Aquí el segundo dedo va más lejos. Prepara el codo antes de empezar.'] },
     ],
+    cancion: { id: 'c-corderito', texto: ['Las mismas tres notas y, en el compás cuatro, re al aire.', 'Las notas huecas duran dos tiempos. La última, sin palito, dura cuatro.'] },
     listo: 'el segundo dedo caiga afinado al primer intento la mayoría de las veces',
   },
   {
@@ -69,6 +72,7 @@ export const DEL_LIBRO = [
       { n: 15, titulo: 'en la cuerda re', texto: ['Al llegar a la al aire, compara: el tercer dedo, sol, debe quedar un tono abajo.'] },
       { n: 16, titulo: 'en la cuerda sol', texto: ['Si y do van pegados. Es la cuerda que más codo pide.'] },
     ],
+    cancion: { id: 'c-claro', texto: ['Empieza en do: tercer dedo en la cuerda sol. Re va al aire y mi con el primer dedo.', 'La tercera frase baja hasta sol al aire. La última repite la primera.'] },
     listo: 'subas y bajes tres dedos en las cuatro cuerdas sin parar',
   },
   {
@@ -83,6 +87,7 @@ export const DEL_LIBRO = [
       { n: 19, titulo: 're y sol', texto: ['El último compás baja del sol agudo al sol al aire.'] },
       { n: 20, titulo: 'sol y do', texto: ['Do no tiene cuerda al aire para comparar: guíate por el si, que va pegado.'] },
     ],
+    cancion: { id: 'c-hans', texto: ['Empieza con el tercer dedo en re. Las dos frases del comienzo casi se repiten: busca en qué cambian.'] },
     listo: 'oigas por ti mismo cuándo la octava está desafinada',
   },
   {
@@ -97,6 +102,7 @@ export const DEL_LIBRO = [
       { n: 23, titulo: 'en la cuerda re', texto: ['Compara el la con cuarto dedo y el la al aire.'] },
       { n: 24, titulo: 'en la cuerda sol', texto: ['Es el más exigente para el meñique. Hazlo una vez y descansa la mano.'] },
     ],
+    cancion: { id: 'c-estrellita', texto: ['El la del segundo compás va con el meñique, para no cambiar de cuerda.'] },
     listo: 'mi con el meñique y mi al aire suenen iguales',
   },
   {
@@ -111,6 +117,7 @@ export const DEL_LIBRO = [
       { n: 27, titulo: 'en la cuerda re', texto: ['El compás siete baja en negras: cuarto, tercero, segundo, primero.'] },
       { n: 28, titulo: 'en la cuerda sol', texto: ['El maestro toca corcheas mientras tú sostienes. No te apures por oírlo.'] },
     ],
+    cancion: { id: 'c-rhody', texto: ['Al bajar de sol a mi, cada dedo ya debe estar puesto.'] },
     listo: 'bajes los cuatro dedos sin que se mueva la mano',
   },
   {
@@ -124,6 +131,7 @@ export const DEL_LIBRO = [
       { n: 30, titulo: 'todas ligadas', texto: ['Una pasada de arco por cada dos notas, durante todo el ejercicio.'] },
       { n: 31, titulo: 'dos ligadas y dos sueltas', texto: ['En las sueltas gasta menos arco, para no terminar siempre en la punta.'] },
     ],
+    cancion: { id: 'c-wenceslao', texto: ['Las ligaduras son sugerencia de la app. Si te enredan, tócala primero suelta.'] },
     listo: 'no se oiga el cambio de dedo como un golpe',
   },
   {
@@ -161,6 +169,7 @@ export const DEL_LIBRO = [
       { n: 37, titulo: 'Allegretto en tres', texto: ['Termina en do, su nota de reposo. Los mi repetidos del compás cuatro van con el meñique.'], minutos: 7 },
       { n: 38, titulo: 'Polka', texto: ['Para las corcheas usa poco arco, cerca de la mitad.'], minutos: 7 },
     ],
+    cancion: { id: 'c-jacques', texto: ['Las corcheas llegan en el compás cinco. Si alguien te acompaña, puede entrar dos compases después: es un canon.'] },
     listo: 'la polka salga pareja con el maestro en velocidad lenta',
   },
   {
@@ -173,6 +182,7 @@ export const DEL_LIBRO = [
       { n: 39, titulo: 'Vals', texto: ['En el compás seis la nota larga llega en el segundo tiempo. No la adelantes.'], minutos: 7 },
       { n: 40, titulo: 'Marcha', texto: ['Las corcheas van ligadas de a dos: dos arcos para cuatro notas.'], minutos: 8 },
     ],
+    cancion: { id: 'c-macdonald', texto: ['Tócala como una marcha alegre. En la parte de los animales las corcheas van cortas, con poco arco.'] },
     listo: 'alguien pueda decir cuál es el vals y cuál la marcha al oírte',
   },
   {
@@ -185,6 +195,7 @@ export const DEL_LIBRO = [
       { n: 41, titulo: 'Moderato', texto: ['Una nota por compás. Busca que suene igual al comienzo y al final.'], minutos: 7 },
       { n: 42, titulo: 'Vals largo', texto: ['Tiene treinta y dos compases, casi siempre con una ligadura por compás. Estudia cada parte por separado.'], minutos: 9 },
     ],
+    cancion: { id: 'c-alegria', texto: ['El compás cuatro trae una negra con puntillo: vale un tiempo y medio, y la corchea entra justo después.'] },
     listo: 'una blanca con puntillo te dure sin que tiemble el arco',
   },
   {
@@ -197,6 +208,7 @@ export const DEL_LIBRO = [
       { n: 43, titulo: 'Allegretto en 3/8', texto: ['Primero tócalo suelto. Cuando esté afinado, liga las tres notas en un arco.'], minutos: 9 },
       { n: 44, titulo: 'Allegretto en 6/8', texto: ['Siente dos pulsos grandes por compás, como al mecerte.'], minutos: 8 },
     ],
+    cancion: { id: 'c-bote', texto: ['Está en 6/8: siente dos pulsos por compás, como al remar. También funciona como canon.'] },
     listo: 'puedas ligar tres notas parejas en un arco',
   },
   {
@@ -209,6 +221,7 @@ export const DEL_LIBRO = [
       { n: 45, titulo: 'entre la y mi', texto: ['Si y sol, do y la, re y si: pares en cuerdas vecinas. Ensáyalos primero en pizzicato.'], minutos: 8 },
       { n: 46, titulo: 'saltos más amplios', texto: ['Empieza con una nota suelta antes del primer compás, con el arco hacia arriba.', 'Con el maestro entras en el cuarto tiempo, después de tres golpes.'], minutos: 9 },
     ],
+    cancion: { id: 'c-gracia', texto: ['Las corcheas ligadas van de mi, en la cuerda re, a do, en la cuerda sol: el cambio que acabas de estudiar.', 'Empieza con una nota suelta, con el arco hacia arriba.'] },
     listo: 'el cambio de cuerda no suene a dos notas a la vez',
   },
   {
@@ -221,6 +234,7 @@ export const DEL_LIBRO = [
       { n: 47, titulo: 'la escala', texto: ['Una redonda por nota: cuatro tiempos en un arco. Aquí no hay repeticiones.'], minutos: 6 },
       { n: 48, titulo: 'la escala hecha melodía', texto: ['En la segunda parte bajas hasta la cuerda sol. El re del compás once va con el meñique.'], minutos: 8 },
     ],
+    cancion: { id: 'c-paz', texto: ['Comienza con la escala de do mayor bajando, completa. Ya la sabes: solo cambia el ritmo.'] },
     listo: 'toques la escala completa afinada, sin mirar los números',
   },
   {
@@ -233,6 +247,7 @@ export const DEL_LIBRO = [
       { n: 49, titulo: 'por casi todo el violín', texto: ['Sube desde do hasta el si agudo. Es el recorrido más largo hasta ahora.'], minutos: 8 },
       { n: 50, titulo: 'cierre en 2/4', texto: ['Negra y dos corcheas, casi siempre. Mantén el pulso cuando cambies a la cuerda sol.'], minutos: 8 },
     ],
+    cancion: { id: 'c-cascabel', texto: ['Una que todos reconocen, para cerrar tu presentación.'] },
     listo: 'hayas tocado una de ellas para otra persona',
   },
 ];
@@ -245,10 +260,11 @@ export function claseDelLibro(c, i) {
   const idea = ({ antesDe, ...x }) => ({ tipo: 'leer', ...x });
   const anterior = DEL_LIBRO[i - 1]?.ejercicios.at(-1).n;
   const siguiente = DEL_LIBRO[i + 1];
+  const cancion = c.cancion && PARTITURAS.find(p => p.id === c.cancion.id);
   return {
     id: `clase-${i + 2}`,
     titulo: `Clase ${i + 2}: ${c.titulo}`,
-    detalle: `Wohlfahrt, n.º ${desde} a ${hasta}`,
+    detalle: `Wohlfahrt, n.º ${desde} a ${hasta}${cancion ? `, y ${cancion.titulo}` : ''}`,
     meta: c.meta,
     necesitas: 'Violín, arco con resina, el libro abierto en estos ejercicios y, si puedes, audífonos.',
     pasos: [
@@ -259,9 +275,10 @@ export function claseDelLibro(c, i) {
         ...c.ideas.filter(x => x.antesDe === e.n).map(idea),
         { tipo: 'serie', minutos: e.minutos || 5, titulo: `N.º ${e.n}: ${minuscula(e.titulo)}`, ejercicio: e.n, libro: e.libro, texto: e.texto },
       ]),
+      ...(cancion ? [{ tipo: 'serie', minutos: 5, titulo: `Canción: ${cancion.titulo}`, ejercicio: cancion.id, texto: c.cancion.texto }] : []),
       {
-        tipo: 'duo', minutos: 5, titulo: 'Toca con el maestro', ejercicios: numeros,
-        texto: ['Elige un ejercicio y pulsa «Solo el maestro». Cuenta los golpes y entra con él.', 'Si te pierdes, no pares: espera el siguiente compás. Aquí la app no te corrige.'],
+        tipo: 'duo', minutos: 5, titulo: 'Toca acompañado', ejercicios: [...numeros, ...(cancion ? [cancion.id] : [])],
+        texto: ['Elige una pieza y pulsa «Solo el acompañamiento». Cuenta los golpes y entra.', 'Si te pierdes, no pares: espera el siguiente compás. Aquí la app no te corrige.'],
       },
       { tipo: 'leer', minutos: 1, titulo: 'Cierra bien', texto: ['Afloja el arco y limpia la resina.', 'Anota cuál ejercicio te costó más: mañana empieza por ese.'] },
     ],

@@ -1,7 +1,7 @@
 import { CUERDAS, centesimas, frecuencia, nombreNota, nota } from './notas.js';
 import { mediana } from './detector.js';
 import { LECCIONES } from './lecciones.js';
-import { ejercicio } from './metodo.js';
+import { CANCIONES, ejercicio } from './metodo.js';
 import { CLASES } from './clases.js';
 import { LAMINAS } from './laminas.js';
 import { cargar, fechaLocal, guardar, normalizar, registrar, resumen } from './progreso.js';
@@ -17,8 +17,17 @@ const SOSTENER = 450; // ms que hay que mantener la nota afinada para avanzar
 const ARCADA = 3000;  // ms de sonido limpio y seguido que cuentan como una arcada
 
 let { ajustes, progreso } = cargar();
+
+/** En Practicar también se pueden abrir las canciones de las clases. */
+const PARA_PRACTICAR = [...LECCIONES, ...CANCIONES.map(c => {
+  const suya = CLASES.find(x => x.pasos.some(p => p.ejercicio === c.id));
+  return {
+    id: c.id, titulo: c.titulo, detalle: `Canción de la ${suya.titulo.split(':')[0].toLowerCase()}`, notas: c.notas, pieza: c,
+    consejo: `${c.aire}. En la ${suya.titulo.split(':')[0].toLowerCase()} puedes oírla y tocarla con acompañamiento.`,
+  };
+})];
 let vista = VISTAS.includes(ajustes.vista) ? ajustes.vista : 'clase';
-let leccion = LECCIONES.find(l => l.id === ajustes.leccion) || LECCIONES[0];
+let leccion = PARA_PRACTICAR.find(l => l.id === ajustes.leccion) || LECCIONES[0];
 let exigencia = [10, 20, 30].includes(ajustes.exigencia) ? ajustes.exigencia : 30;
 let la = ajustes.la === 442 ? 442 : 440;
 
@@ -106,7 +115,7 @@ function botonesCuerda() {
 }
 
 function listaLecciones() {
-  $('lecciones').replaceChildren(...LECCIONES.map(l => {
+  $('lecciones').replaceChildren(...PARA_PRACTICAR.map(l => {
     const b = document.createElement('button'), detalle = document.createElement('small');
     b.id = `l-${l.id}`;
     b.setAttribute('aria-pressed', l === leccion);
@@ -170,7 +179,7 @@ function fijarCuerda(i) {
 function abrirLeccion(l) {
   leccion = l;
   serie = l.notas;
-  pieza = null;
+  pieza = l.pieza || null;
   actual = 0;
   marcas = [];
   $('titulo-leccion').textContent = l.titulo;
@@ -296,8 +305,8 @@ function abrirPaso(i) {
   $('solo-maestro').hidden = p.tipo !== 'duo';
   $('cuales').replaceChildren(...(p.ejercicios || []).map(n => {
     const b = document.createElement('button');
-    b.textContent = `N.º ${n}`;
-    b.setAttribute('aria-pressed', n === pieza.numero);
+    b.textContent = ejercicio(n).titulo;
+    b.setAttribute('aria-pressed', n === pieza.id);
     b.onclick = () => {
       pararMusica();
       pieza = ejercicio(n);
