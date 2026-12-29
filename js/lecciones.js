@@ -12,7 +12,7 @@ export const LECCIONES = [
   },
   {
     id: 'uno', titulo: 'Primer dedo', detalle: 'Si en la cuerda la',
-    consejo: 'Pon el índice en la primera marca. Muñeca recta y pulgar suelto. Si algo te duele, para y descansa.',
+    consejo: 'Pon el índice en la guía 1. Muñeca recta y pulgar suelto. Si algo te duele, para y descansa.',
     notas: leer('L0 L1 L0 L1 L1 L0 L1 L0'),
   },
   {

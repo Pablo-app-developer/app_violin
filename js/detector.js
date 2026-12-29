@@ -57,7 +57,7 @@ function ventanaDe(n) {
 }
 
 /** Cuánto suena una frecuencia exacta (algoritmo de Goertzel). */
-function nivel(muestras, w, hz, tasa) {
+export function nivel(muestras, w, hz, tasa) {
   const giro = 2 * Math.cos((2 * Math.PI * hz) / tasa);
   let a = 0, b = 0;
   for (let i = 0; i < muestras.length; i++) [a, b] = [muestras[i] * w[i] + giro * a - b, a];

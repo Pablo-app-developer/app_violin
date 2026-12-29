@@ -16,7 +16,7 @@ const DEL_LIBRO_1 = [
       },
       {
         titulo: 'Pon el primer dedo', minutos: 4, lamina: 'dedo1', antesDe: 3,
-        texto: ['Violín en el hombro, muñeca izquierda recta y uñas cortas. El índice cae doblado en escuadra, sobre la punta; el pulgar queda enfrente, sin apretar.', 'En sol, re y la va separado de la cejilla. En mi va casi pegado, porque de mi a fa hay solo medio tono.', 'Pruébalo en pizzicato, sin bajar el violín: pellizca la cuerda con el índice derecho. Si suena apagada, apoya el dedo con más firmeza.'],
+        texto: ['Si tu violín no tiene guías, ponlas antes: en la sección Dedos te digo dónde va cada una y las compruebas con el micrófono.', 'Violín en el hombro, muñeca izquierda recta y uñas cortas. El índice cae doblado en escuadra, sobre la punta; el pulgar queda enfrente, sin apretar.', 'En sol, re y la va separado de la cejilla. En mi va casi pegado, porque de mi a fa hay solo medio tono.', 'Pruébalo en pizzicato, sin bajar el violín: pellizca la cuerda con el índice derecho. Si suena apagada, apoya el dedo con más firmeza.'],
       },
     ],
     ejercicios: [

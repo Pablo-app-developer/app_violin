@@ -1,5 +1,6 @@
 // Dibujos SVG: el diapasón y el pentagrama.
-import { CUERDAS, alteracionDe, frecuencia, gradoDe, juntas, semitonosDe } from './notas.js';
+import { GUIAS } from './guias.js';
+import { CUERDAS, alteracionDe, frecuencia, gradoDe, juntas, nombreDe, semitonosDe } from './notas.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const MADERA = '#f3c88c', CLARO = '#fff1e6', TINTA = '#2c0a14';
@@ -18,6 +19,13 @@ function degradado(defs, id, colores) {
   for (const [offset, color] of colores) el('stop', { offset, 'stop-color': color }, g);
 }
 
+function alPulsar(boton, hacer) {
+  boton.onclick = hacer;
+  boton.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hacer(); }
+  };
+}
+
 const CEJILLA = 74, SEMITONOS_VISIBLES = 8;
 const fraccion = semitonos => 1 - 2 ** (-semitonos / 12); // parte de la cuerda que se acorta
 const alturaCuerda = i => 210 - i * 50;
@@ -27,8 +35,10 @@ const posicion = (ancho, semitonos) =>
 /**
  * El violín visto por quien lo toca, con la voluta a la izquierda.
  * @param dedos notas cuyas posiciones se marcan
+ * @param guias dibuja las cintas de las cuatro guías
+ * @param alTocarDedo si se da, cada dedo se puede tocar y muestra su nota
  */
-export function dibujarDiapason(svg, { objetivo, dedos, alTocarCuerda }) {
+export function dibujarDiapason(svg, { objetivo, dedos, alTocarCuerda, guias, alTocarDedo }) {
   const w = svg.clientWidth || 600, h = 250;
   svg.replaceChildren();
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -39,6 +49,12 @@ export function dibujarDiapason(svg, { objetivo, dedos, alTocarCuerda }) {
   el('path', { d: `M${CEJILLA} 28 L${w} 20 V230 L${CEJILLA} 222Z`, fill: 'url(#ebano)' }, svg);
   el('rect', { x: CEJILLA - 9, y: 24, width: 10, height: 202, rx: 3, fill: '#fff3df' }, svg);
 
+  if (guias) GUIAS.forEach((semitonos, i) => {
+    const x = posicion(w, semitonos), dy = ((x - CEJILLA) / (w - CEJILLA)) * 8;
+    el('path', { d: `M${x} ${28 - dy} V${222 + dy}`, stroke: '#e8ddd3', 'stroke-width': 5, opacity: 0.5 }, svg);
+    el('text', { x, y: 11, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#e9c4b8' }, svg, i + 1);
+  });
+
   const buscadas = objetivo ? juntas(objetivo) : [];
   CUERDAS.forEach((c, i) => {
     const y = alturaCuerda(i), activa = buscadas.some(n => n.cuerda === i);
@@ -47,17 +63,19 @@ export function dibujarDiapason(svg, { objetivo, dedos, alTocarCuerda }) {
     const boton = el('g', { tabindex: 0, role: 'button', 'aria-label': `Oír la cuerda ${c.nombre.toLowerCase()}`, style: 'cursor:pointer' }, svg);
     el('circle', { cx: 28, cy: y, r: 22, fill: activa ? MADERA : '#2a1013', stroke: '#2a1013' }, boton);
     el('text', { x: 28, y: y + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: activa ? TINTA : CLARO }, boton, c.nombre);
-    boton.onclick = () => alTocarCuerda(i);
-    boton.onkeydown = e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alTocarCuerda(i); }
-    };
+    alPulsar(boton, () => alTocarCuerda(i));
 
     for (const n of dedos.filter(n => n.cuerda === i && n.dedo)) {
       const x = posicion(w, semitonosDe(n)), este = buscadas.some(b => b.cuerda === i && b.midi === n.midi), dedo = n.dedo;
-      el('circle', { cx: x, cy: y, r: este ? 19 : 12, fill: este ? MADERA : 'none', stroke: este ? CLARO : '#94807b', 'stroke-width': este ? 3 : 1.5 }, svg);
-      el('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': este ? 17 : 13, 'font-weight': 700, fill: este ? TINTA : '#d5c3bc' }, svg, dedo);
+      const g = alTocarDedo ? el('g', { tabindex: 0, role: 'button', 'aria-label': `${nombreDe(n)}, dedo ${dedo}, cuerda ${c.nombre.toLowerCase()}`, style: 'cursor:pointer' }, svg) : svg;
+      el('circle', { cx: x, cy: y, r: este ? 19 : 12, fill: este ? MADERA : alTocarDedo || guias ? '#1d1416' : 'none', stroke: este ? CLARO : '#94807b', 'stroke-width': este ? 3 : 1.5 }, g);
+      el('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': este ? 17 : 13, 'font-weight': 700, fill: este ? TINTA : '#d5c3bc' }, g, dedo);
+      if (!alTocarDedo) continue;
+      el('text', { x, y: y - (este ? 23 : 16), 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: CLARO }, g, nombreDe(n));
+      alPulsar(g, () => alTocarDedo(n));
     }
   });
+  svg.dataset.punto = alTocarDedo ? 29 : -27; // el punto va al lado contrario del nombre
   const punto = el('g', { class: 'punto', visibility: 'hidden' }, svg);
   el('circle', { r: 9, stroke: '#120c0e', 'stroke-width': 3 }, punto);
 }
@@ -69,7 +87,7 @@ export function moverPunto(svg, hz, objetivo, afinado, la) {
   if (!hz || !objetivo) return punto.setAttribute('visibility', 'hidden');
   const semitonos = 12 * Math.log2(hz / frecuencia(CUERDAS[objetivo.cuerda].midi, la));
   punto.setAttribute('visibility', semitonos < -3 || semitonos > 9 ? 'hidden' : 'visible');
-  punto.setAttribute('transform', `translate(${posicion(svg.clientWidth || 600, semitonos)},${alturaCuerda(objetivo.cuerda) - 27})`);
+  punto.setAttribute('transform', `translate(${posicion(svg.clientWidth || 600, semitonos)},${alturaCuerda(objetivo.cuerda) + Number(svg.dataset.punto)})`);
   punto.firstChild.setAttribute('fill', afinado ? BIEN : MAL);
 }
 
@@ -110,11 +128,13 @@ function gruposDeBarra(elementos, pieza) {
   return [...grupos.values()].filter(g => g.length > 1);
 }
 
+const MARCAS = new Map([[true, ['#1f7a4b', '']], [false, ['#9b7f80', '']], ['tarde', ['#a04a00', '▶']], ['pronto', ['#a04a00', '◀']], ['falta', ['#b3261e', '✕']]]);
+
 const dibujos = new WeakMap(); // lo que ya está dibujado en cada svg
 
 /**
  * @param pieza ejercicio del libro con compases, o null para una lista de notas sin ritmo
- * @param marcas por nota: true si quedó afinada, false si se saltó
+ * @param marcas por nota: true si quedó bien, false si se saltó; en una pasada a tempo también 'tarde', 'pronto' o 'falta'
  */
 export function dibujarPentagrama(svg, notas, actual, marcas, pieza = null) {
   const caja = svg.parentElement, ancho = caja.clientWidth || 300;
@@ -123,7 +143,11 @@ export function dibujarPentagrama(svg, notas, actual, marcas, pieza = null) {
     d = { ...trazar(svg, notas, pieza, ancho), notas, pieza, ancho };
     dibujos.set(svg, d);
   }
-  d.grupos.forEach((g, k) => { g.style.color = marcas[k] === true ? '#1f7a4b' : marcas[k] === false ? '#9b7f80' : TINTA; });
+  d.grupos.forEach((g, k) => {
+    const [color, signo] = MARCAS.get(marcas[k]) || [TINTA, ''];
+    g.style.color = color;
+    if (d.signos[k].textContent !== signo) d.signos[k].textContent = signo;
+  });
   const x = d.xs[actual];
   d.cursor.setAttribute('visibility', x === undefined ? 'hidden' : 'visible');
   if (x !== undefined) d.cursor.setAttribute('x', x - 19);
@@ -132,7 +156,7 @@ export function dibujarPentagrama(svg, notas, actual, marcas, pieza = null) {
 
 function trazar(svg, notas, pieza, anchoCaja) {
   const elementos = pieza ? pieza.alumno : notas, armadura = pieza?.armadura || '';
-  const dobles = notas.some(n => n.notas), base = pieza ? 104 : 94, alto = dobles ? 194 : pieza ? 178 : 164;
+  const dobles = notas.some(n => n.notas), base = pieza ? 104 : 94, alto = dobles ? 198 : pieza ? 182 : 164;
   const signos = alteraciones(elementos, armadura);
 
   // Posición de cada nota y de cada barra de compás
@@ -264,10 +288,11 @@ function trazar(svg, notas, pieza, anchoCaja) {
       el('path', { d: `M${x} 26 V18 H${xs[i + 1]} V26`, fill: 'none', stroke: TINTA, 'stroke-width': 1.4 }, svg);
     }
     if (!n.sigue) cabezas.toReversed().forEach((c, j) => {
-      el('text', { x, y: alto - 14 - (cabezas.length - 1 - j) * 16, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: 'currentColor' }, g, c.dedo);
+      el('text', { x, y: alto - (pieza ? 18 : 14) - (cabezas.length - 1 - j) * 16, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: 'currentColor' }, g, c.dedo);
     });
   });
-  return { grupos, xs: xsNotas, fin, cursor };
+  const marcasDebajo = grupos.map((g, k) => el('text', { x: xsNotas[k], y: alto - 3, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor' }, g, ''));
+  return { grupos, signos: marcasDebajo, xs: xsNotas, fin, cursor };
 }
 
 /** Compás, barras, repeticiones y casillas. */

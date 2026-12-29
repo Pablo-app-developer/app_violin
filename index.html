@@ -16,6 +16,7 @@
   <h1>Violín al oído</h1>
   <nav aria-label="Secciones">
     <button id="ir-clase">Clase</button>
+    <button id="ir-dedos">Dedos</button>
     <button id="ir-afinar">Afinar</button>
     <button id="ir-practicar">Practicar</button>
     <button id="ir-progreso">Progreso</button>
@@ -45,15 +46,21 @@
     <div id="logros" class="fila"></div>
     <p id="aire" class="nota-pie"></p>
     <div id="caja-pentagrama-clase" class="caja-pentagrama"><svg id="pentagrama-clase" role="img" aria-label="Notas de este paso"></svg></div>
-    <div id="musica">
-      <div id="cuales" class="fila"></div>
+    <div id="cuales" class="fila"></div>
+    <div id="ritmo-clase"><div id="ritmo">
       <div class="fila">
         <button id="solo-maestro">Solo el acompañamiento</button><button id="oir-ejercicio">Oír las dos voces</button>
-        <span class="fila"><label for="tempo">Velocidad</label>
-          <select id="tempo"><option value="50">Lenta</option><option value="66">Media</option><option value="84">Rápida</option></select></span>
-        <button id="parar-musica" hidden>Parar</button><span id="conteo" aria-live="off"></span>
+        <button id="a-tempo">Tocar a tempo</button><button id="metronomo" aria-pressed="false">Metrónomo</button>
+        <span class="fila paso-tempo" role="group" aria-label="Velocidad"><button id="mas-lento" aria-label="Más lento">−</button>
+          <span><strong id="tempo"></strong> por minuto</span><button id="mas-rapido" aria-label="Más rápido">+</button></span>
+        <span id="campo-espera" class="fila"><label for="espera">Tiempo para ubicarte</label>
+          <select id="espera"><option value="0">Sin espera</option><option value="5">5 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos</option></select></span>
       </div>
-    </div>
+      <div id="sonando" class="fila" hidden><button id="parar-musica">Parar</button><button id="ya" class="principal" hidden>Ya estoy listo</button><span id="pulsos" aria-hidden="true"></span><span id="conteo" aria-live="off"></span></div>
+      <p id="pista-ritmo" class="nota-pie">Cuando te salga nota por nota, pulsa «Tocar a tempo»: cuentas la entrada, tocas de corrido y al final ves dónde te adelantaste o te atrasaste.</p>
+      <div id="resultado" role="status" hidden><h3 id="resultado-titulo"></h3><ul id="resultado-lineas"></ul>
+        <p id="resultado-clave"><span class="buena">Verde: a tiempo</span> <span>◀ antes</span> <span>▶ tarde</span> <span>✕ no sonó</span></p></div>
+    </div></div>
     <div class="fila">
       <button id="siguiente">Siguiente paso</button><button id="atras">Atrás</button>
       <button id="leer">Leer en voz alta</button><button id="salir">Salir</button>
@@ -67,6 +74,57 @@
     <p>Si puedes, que un profesor te revise la postura y el agarre del arco: la app te oye, pero no te ve.</p>
     <div class="fila"><button id="volver" class="principal">Volver al inicio</button></div>
   </div>
+</section>
+
+<section id="vista-dedos" class="ancho vista" hidden>
+  <h2>Dónde va cada dedo</h2>
+  <div class="fila" role="group" aria-label="Partes de esta sección">
+    <button id="parte-guias">Poner las guías</button><button id="parte-comprobar">Comprobarlas</button>
+    <button id="parte-mapa">Mapa de notas</button><button id="parte-mano">La mano</button>
+  </div>
+
+  <div id="dedos-guias" class="parte">
+    <p>El violín no tiene marcas. Al comienzo ayudan cuatro cintas delgadas sobre el diapasón, una por dedo.</p>
+    <div class="fila"><label for="largo">De la cejilla al puente, tu violín mide</label><span class="fila"><input id="largo" type="number" inputmode="numeric" min="180" max="360" step="1"> mm</span></div>
+    <p class="nota-pie">Mídelo por encima de la cuerda la. Un violín de tamaño completo (4/4) mide cerca de 325 mm. Si el tuyo es más pequeño, escribe su medida y las distancias se ajustan.</p>
+    <div id="lamina-guias" role="img"></div>
+    <ol>
+      <li>Corta cuatro tiras de unos 3 mm de ancho. Sirve cinta de enmascarar o cinta para guías de violín. Evita las de pegante fuerte: pueden dañar el barniz.</li>
+      <li>Marca con lápiz las cuatro distancias a un lado del diapasón, siempre desde la cejilla.</li>
+      <li>Pasa cada tira por debajo de las cuerdas, con el centro sobre la marca. Debe quedar recta, lisa y doblada a los lados del mástil.</li>
+      <li>Afina las cuatro cuerdas y comprueba cada guía con el micrófono. La regla te deja cerca; el oído decide.</li>
+    </ol>
+    <div class="fila"><button id="a-comprobar" class="principal">Comprobar las guías</button></div>
+    <p class="nota-pie">Son una ayuda para empezar. Cuando los dedos encuentren la nota sin mirar, quítalas de a una.</p>
+  </div>
+
+  <div id="dedos-comprobar" class="parte" hidden>
+    <p>Se prueba en la cuerda la. Pisa justo en el centro de la cinta y toca con el arco. Hazlo tres veces en cada guía, levantando el dedo entre una y otra.</p>
+    <div id="lista-guias" class="fila"></div>
+  </div>
+
+  <div id="dedos-mapa" class="parte" hidden>
+    <div class="fila"><label for="tonalidad">Tonalidad</label><select id="tonalidad"></select></div>
+    <p>Pulsa un dedo para oír su nota. Con el micrófono activo, tócala y mira si cae en su lugar.</p>
+    <p id="donde-cae" aria-live="polite"></p>
+  </div>
+
+  <div id="dedos-mano" class="parte" hidden>
+    <div id="lamina-mano" role="img"></div>
+    <ul>
+      <li><strong>Dedos:</strong> 1 índice, 2 medio, 3 anular y 4 meñique. El 0 es la cuerda al aire. El pulgar no se numera.</li>
+      <li><strong>Caída:</strong> el dedo baja curvo y pisa con la punta, cerca de la uña. Tenlas cortas.</li>
+      <li><strong>Pulgar:</strong> suelto, más o menos enfrente del índice. No aprieta el mástil.</li>
+      <li><strong>Muñeca:</strong> recta. La palma no se apoya en el mástil.</li>
+      <li><strong>Fuerza:</strong> solo la necesaria para que la nota suene clara. Si se marca mucho la cuerda en la yema, aprietas de más.</li>
+      <li><strong>Apoyo:</strong> cuando pones el 2 o el 3, deja puestos los anteriores siempre que puedas.</li>
+      <li><strong>Prueba del tercer dedo:</strong> en la cuerda la da re. Debe sonar igual que la cuerda re al aire, pero más agudo.</li>
+      <li><strong>Prueba del cuarto dedo:</strong> en la cuerda re da la. Debe sonar igual que la cuerda la al aire.</li>
+      <li><strong>Dolor:</strong> si algo duele, para y descansa. Un profesor puede ver lo que la app no ve.</li>
+    </ul>
+  </div>
+
+  <div class="fila"><label><input id="con-guias" type="checkbox"> Mostrar las guías en el diapasón de la app</label></div>
 </section>
 
 <section id="tablero">
@@ -86,6 +144,7 @@
       <select id="la"><option value="440">440 Hz</option><option value="442">442 Hz</option></select></span>
   </div>
   <p id="aviso" role="alert" hidden></p>
+  <p id="pantalla" class="nota-pie" hidden>Aquí no puedo evitar que la pantalla se apague. Si te estorba, sube el tiempo de bloqueo en los ajustes del celular.</p>
 </section>
 
 <main>
@@ -106,7 +165,8 @@
   </div>
   <p id="consejo"></p>
   <div class="caja-pentagrama"><svg id="pentagrama" role="img" aria-label="Notas de la lección"></svg></div>
-  <p class="nota-pie">El número bajo cada nota es el dedo: 0 al aire, 1 índice, 2 medio, 3 anular, 4 meñique. No hay que seguir un ritmo: sostén cada nota afinada y pasa a la siguiente.</p>
+  <div id="ritmo-practicar"></div>
+  <p class="nota-pie">El número bajo cada nota es el dedo: 0 al aire, 1 índice, 2 medio, 3 anular, 4 meñique. Nota por nota no hay que seguir un ritmo: sostén cada una afinada y pasa a la siguiente.</p>
   <div id="lecciones"></div>
   <h2 style="margin-top:18px">Para seguir en papel</h2>
   <p>El orden (cuerdas al aire, un dedo a la vez, escala y canción) es el habitual en los métodos para principiantes. Dos clásicos que puedes consultar gratis en IMSLP:
@@ -123,6 +183,11 @@
     <div id="por-nota"></div>
     <h2>Por día</h2>
     <div id="por-dia"></div>
+  </div>
+  <div id="con-ritmo" hidden>
+    <h2>Tu ritmo</h2>
+    <p>Notas que entraron a tiempo en la última pasada de cada pieza.</p>
+    <div id="por-pieza"></div>
   </div>
   <p id="donde" class="nota-pie">Tu progreso se guarda solo en este navegador.</p>
 </section>

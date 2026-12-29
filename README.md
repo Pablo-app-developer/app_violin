@@ -3,9 +3,13 @@
 Clases guiadas para aprender violín desde cero. Escucha por el micrófono, muestra en un diapasón dónde cae el dedo y dice si la nota está alta o baja.
 
 - **Clase:** 51 clases por pasos, con temporizador y lectura en voz alta. La 1 enseña a sacar sonido. De la 2 a la 51 siguen, en orden, los 114 ejercicios de Wohlfahrt, Op. 38, con la voz del maestro para tocar acompañado. Catorce terminan con una canción tradicional. En las piezas largas, cada paso es un tramo.
+- **Dedos:** dónde poner guías (cintas) en el diapasón según el tamaño del violín, cómo comprobarlas con el micrófono, un mapa de notas por tonalidad y cómo apoyar la mano.
 - **Afinar:** reconoce la cuerda y dice si hay que apretarla o aflojarla.
 - **Practicar:** ocho lecciones en primera posición, de las cuerdas al aire al *Himno a la alegría*, con pentagrama.
-- **Progreso:** qué notas cuestan más y cómo cambia la afinación cada día.
+- **Tocar a tempo:** en los ejercicios y canciones, da unos segundos para ubicarse, cuenta la entrada y al final marca qué notas entraron antes, tarde o no sonaron. También hay metrónomo.
+- **Progreso:** qué notas cuestan más, cómo cambia la afinación cada día y cómo va el ritmo de cada pieza.
+
+Mientras hay una clase abierta, pide al navegador que no apague la pantalla.
 
 El sonido se analiza en el navegador: no se graba ni se envía a ningún servidor. El progreso se guarda en el navegador que uses.
 
@@ -45,9 +49,12 @@ Requiere Node.js 22 o posterior, sin dependencias. Las pruebas usan sonido gener
 | `js/metodo.js` | Lee esa notación y calcula cuerda, dedo y tiempos |
 | `js/laminas.js` | Ilustraciones de las clases |
 | `js/progreso.js` | Registro de práctica |
+| `js/guias.js` | Distancias de las guías y la mano en cada tonalidad |
+| `js/ritmo.js` | Compara lo que sonó con lo escrito: entradas, duración y silencios |
+| `js/pantalla.js` | Mantiene la pantalla encendida |
 | `js/dibujo.js` | Diapasón y pentagrama en SVG |
 | `js/nube.js` | Copia del progreso en la cuenta, solo si se abre dentro de Claude |
-| `js/audio.js` | Micrófono y notas de referencia |
+| `js/audio.js` | Micrófono, notas de referencia y metrónomo |
 | `js/app.js` | Une todo: vistas, avance y consejos |
 
 ## Agregar una lección

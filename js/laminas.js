@@ -1,4 +1,6 @@
 // Ilustraciones de las clases.
+import { GUIAS, distancia } from './guias.js';
+
 const texto = (x, y, t, ancla = 'middle') => `<text x="${x}" y="${y}" text-anchor="${ancla}">${t}</text>`;
 
 // Distancia real de cada semitono a la cejilla, a escala.
@@ -50,7 +52,35 @@ const figura = (x, tipo, nombre, vale) => {
     texto(x, 104, nombre) + texto(x, 124, vale);
 };
 
+/** Las cuatro cintas con su distancia a la cejilla, a escala. @param largo milímetros de la cejilla al puente */
+export const laminaGuias = largo => {
+  const x = mm => 40 + (mm / distancia(largo, 9.6)) * 312, marcas = GUIAS.map(s => distancia(largo, s));
+  return `<svg viewBox="0 0 360 236">
+    <path d="M40 26 L356 20 V128 L40 122Z" fill="#1a1012"/><rect x="31" y="22" width="10" height="104" rx="3" fill="#fff3df"/>
+    ${[0, 1, 2, 3].map(i => `<path d="M31 ${41 + i * 22} H356" stroke="#d9d2cf" stroke-width="${1.4 + i * 0.7}"/>`).join('')}
+    ${marcas.map((mm, i) => `<path d="M${x(mm)} 21 V127" stroke="#f3c88c" stroke-width="7" opacity=".9"/><circle cx="${x(mm)}" cy="85" r="11" fill="#f3c88c"/>
+      <text x="${x(mm)}" y="90" text-anchor="middle" style="fill:#2c0a14">${i + 1}</text>
+      <path d="M41 ${148 + i * 22} H${x(mm)}" stroke="#f3c88c" stroke-width="1.500"/><path d="M41 ${143 + i * 22} v10 M${x(mm)} ${143 + i * 22} v10" stroke="#f3c88c" stroke-width="1.500"/>
+      ${texto(x(mm) + 6, 153 + i * 22, `${Math.round(mm)} mm`, 'start')}`).join('')}
+    ${texto(4, 14, 'Cejilla', 'start')}${texto(356, 14, 'hacia el puente →', 'end')}
+  </svg>`;
+};
+
+/** Corte del diapasón visto desde la voluta, con un dedo sobre la cuerda. */
+const caida = (x0, dedo, una, nombre) => `<path d="M${x0 + 20} 122 Q${x0 + 80} 92 ${x0 + 140} 122 L${x0 + 128} 140 H${x0 + 32}Z" fill="#1a1012" stroke="#94807b"/>
+  <path d="${dedo}" transform="translate(${x0} 0)" fill="none" stroke="#dfa27c" stroke-width="21" stroke-linecap="round"/>
+  <path d="${una}" transform="translate(${x0} 0)" fill="none" stroke="#fbe3d3" stroke-width="5" stroke-linecap="round"/>
+  ${[[44, 109], [68, 103], [92, 103], [116, 109]].map(([x, y]) => `<circle cx="${x0 + x}" cy="${y}" r="3.500" fill="#fff1e6"/>`).join('')}
+  ${nombre.map((t, i) => texto(x0 + 85, 166 + i * 19, t)).join('')}`;
+
 export const LAMINAS = {
+  caida: {
+    alt: 'A la izquierda, el dedo curvo cae sobre una sola cuerda con la punta. A la derecha, el dedo acostado toca dos cuerdas y apaga la vecina.',
+    svg: `<svg viewBox="0 0 360 192">
+      ${caida(0, 'M158 104 C164 40 104 14 93 88', 'M86 74 L84 88', ['Bien: curvo,', 'cae con la punta'])}
+      ${caida(182, 'M158 100 C146 74 120 84 74 92', 'M69 84 L81 82', ['Mal: acostado,', 'roza la cuerda vecina'])}
+    </svg>`,
+  },
   dedo1: mano(1, 'Dónde va el primer dedo. En sol, re y la, a un tono de la cejilla. En mi, pegado a la cejilla.'),
   dedo2: mano(2, 'Dónde va el segundo dedo. En la y re, pegado al primero. En sol y mi, separado.'),
   dedo3: mano(3, 'Dónde va el tercer dedo. En sol, pegado al segundo. En las demás cuerdas, separado.'),
